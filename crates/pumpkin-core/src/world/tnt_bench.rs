@@ -18,10 +18,9 @@ const MAX_TICKS: u32 = 600;
 
 async fn test_server(world_dir: &std::path::Path) -> Arc<crate::server::Server> {
     use pumpkin_config::{AdvancedConfiguration, BasicConfiguration, TelemetryConfig};
-    use pumpkin_util::world_seed::Seed;
 
     let basic_config = BasicConfiguration {
-        seed: Seed(123),
+        seed: "123".to_string(),
         default_level_name: world_dir.to_string_lossy().into_owned(),
         allow_nether: false,
         allow_end: false,

@@ -5,8 +5,8 @@
 // 2 = bytes, 3 = closed. Both sides send 2 and 3.
 import { Hub, newFile } from "./wasi-hub.js";
 import { openStore, load, flush } from "./opfs.js";
-import { startAgent } from "./netmc-agent.js";
-import { SETTINGS, tomlGet, tomlSet } from "./settings.js";
+import { startAgent, identity, browserNames } from "./netmc-agent.js";
+import { SETTINGS, tomlGet, tomlSet, tomlDelete, toSection, toAmpersand } from "./settings.js";
 import { setupFiles } from "./files.js";
 
 const SAVE_EVERY_MS = 30_000;
@@ -16,12 +16,36 @@ const wasmUrl = params.get("wasm") ?? "pumpkin-web.wasm";
 const wsBase = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}`;
 // ?bridge: local development through bridge.mjs instead of a NetMC proxy.
 const bridge = params.has("bridge");
+// Up to 3 servers per browser (the license server allows 3 addresses), each with its own world,
+// address and proxy; ?server=<id> picks one. The first keeps the storage names from before ("main").
+const MAX_SERVERS = 3, SERVERS_KEY = "netmc-servers";
+/** localStorage as JSON; missing or blocked storage reads as null. */
+function kept(key, value) {
+  try {
+    if (value === undefined) return JSON.parse(localStorage.getItem(key) ?? "null");
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch { return null; }
+}
+let servers = kept(SERVERS_KEY);
+if (!Array.isArray(servers) || !servers.length) servers = [{ id: "main" }];
+const current = servers.find((s) => s.id === params.get("server")) ?? servers[0];
+const saveServers = () => kept(SERVERS_KEY, servers);
+const storeName = (s) => (s.id === "main" ? "netmc-server" : `netmc-server-${s.id}`);
+const label = (s) => (s.host ? s.host.split(".")[0] : "New server");
+/** This page for server `id`, keeping the other parameters (?bridge, ?api, …). */
+function serverUrl(id) {
+  const p = new URLSearchParams(location.search);
+  p.set("server", id);
+  return `?${p}`;
+}
+
 // The proxy players join through: its tunnel on this site and the domain of its addresses.
 const PROXIES = {
   "de-1": { name: "Germany", tunnel: "/netmc-tunnel", domain: "de.netmc.org" },
   "ch-1": { name: "Switzerland", tunnel: "/netmc-tunnel-ch", domain: "netmc.org" },
 };
-const PROXY_KEY = "netmc-proxy";
+const PROXY_KEY = current.id === "main" ? "netmc-proxy" : `netmc-proxy-${current.id}`;
 let proxyId = "de-1";
 try { if (PROXIES[localStorage.getItem(PROXY_KEY)]) proxyId = localStorage.getItem(PROXY_KEY); } catch {}
 const proxy = PROXIES[proxyId];
@@ -79,7 +103,7 @@ for (const tab of document.querySelectorAll(".tabs button")) {
 }
 $("restart").onclick = () => location.reload();
 
-const CONFIG = "pumpkin.toml";
+const CONFIG = "settings.toml";
 const configText = (root) => {
   const f = root.entries.get(CONFIG);
   return f ? new TextDecoder().decode(f.data.subarray(0, f.size)) : "";
@@ -94,6 +118,16 @@ function writeConfig(root, text) {
 }
 /** Worlds made before the NetMC branding still show Pumpkin's description; a changed one is kept. */
 function rebrand(root) {
+  // The file was pumpkin.toml before; its seed was picked at random then and only matters for
+  // new worlds (a world keeps its own in level.dat), so it goes back to blank.
+  const old = root.entries.get("pumpkin.toml");
+  let moved = false;
+  if (old && !root.entries.has(CONFIG)) {
+    root.entries.delete("pumpkin.toml");
+    root.entries.set(CONFIG, old);
+    writeConfig(root, tomlSet(configText(root), "", "seed", ""));
+    moved = true;
+  }
   let text = configText(root), changed = false;
   for (const section of ["networking.java", "networking.bedrock"]) {
     if (tomlGet(text, section, "motd") === "A blazingly fast Pumpkin server!") text = tomlSet(text, section, "motd", "A NetMC browser server"), changed = true;
@@ -104,8 +138,13 @@ function rebrand(root) {
       if (tomlGet(text, "networking.java", "view_distance") === 16) text = tomlSet(text, "networking.java", "view_distance", 10), changed = true;
       localStorage.setItem("netmc-view-distance-10", "1");
     }
+    if (!localStorage.getItem("netmc-simulation-distance-10")) {
+      if (tomlGet(text, "networking.java", "simulation_distance") === 16) text = tomlSet(text, "networking.java", "simulation_distance", 10), changed = true;
+      localStorage.setItem("netmc-simulation-distance-10", "1");
+    }
   } catch {}
   if (changed) writeConfig(root, text);
+  return moved;
 }
 /** Builds the settings form from the config file in the tab's file system; saving goes through `persist`. */
 /** For the website's server list: Pumpkin speaks MC_VERSION (pumpkin-world CURRENT_MC_VERSION),
@@ -117,7 +156,7 @@ function serverInfo(root) {
   return { server: "", platform: "Browser", version: MC_VERSION, whitelist: tomlGet(configText(root), "", "white_list") === true, joined };
 }
 
-function setupSettings(root, persist) {
+function setupSettings(root, persist, hub) {
   const text = configText(root);
   $("settings-rows").replaceChildren(...SETTINGS.map((s) => {
     const id = `set-${s.key}`, value = tomlGet(text, s.section, s.key) ?? s.def;
@@ -129,7 +168,7 @@ function setupSettings(root, persist) {
       input = document.createElement("input");
       input.type = { bool: "checkbox", number: "number", text: "text" }[s.type];
       if (s.type === "bool") input.checked = value;
-      else input.value = value;
+      else input.value = s.colors ? toAmpersand(value) : value;
       if (s.type === "number") Object.assign(input, { min: s.min, max: s.max, step: 1, required: true });
       if (s.type === "text") input.maxLength = 120;
     }
@@ -150,13 +189,55 @@ function setupSettings(root, persist) {
     let out = configText(root);
     for (const s of SETTINGS) {
       const input = $(`set-${s.key}`);
-      out = tomlSet(out, s.section, s.key, s.type === "bool" ? input.checked : s.type === "number" ? Math.round(input.valueAsNumber) : input.value);
+      out = tomlSet(out, s.section, s.key, s.type === "bool" ? input.checked : s.type === "number" ? Math.round(input.valueAsNumber) : s.colors ? toSection(input.value) : input.value);
     }
     writeConfig(root, out);
     $("settings-save").disabled = true;
     await persist();
     $("restart-banner").hidden = false;
   };
+  setupIcon(root, persist, hub);
+}
+
+const ICON = "server-icon.png";
+/** Server icon for Minecraft's server list: any image, scaled and cropped to the 64×64 PNG it needs. */
+function setupIcon(root, persist, hub) {
+  const preview = $("icon-preview"), pick = $("icon-file");
+  const show = () => {
+    const f = root.entries.get(ICON);
+    const own = f && tomlGet(configText(root), "", "favicon_path") === ICON;
+    URL.revokeObjectURL(preview.src);
+    preview.src = own ? URL.createObjectURL(new Blob([f.data.subarray(0, f.size)], { type: "image/png" })) : "img/netmc-icon.png";
+    $("icon-reset").hidden = !own;
+  };
+  const applied = async () => { show(); await persist(); $("restart-banner").hidden = false; };
+  $("icon-choose").onclick = () => pick.click();
+  pick.onchange = async () => {
+    const file = pick.files[0];
+    pick.value = "";
+    if (!file) return;
+    let image;
+    try { image = await createImageBitmap(file); } catch { return alert("That file is not an image this browser can read."); }
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 64;
+    const side = Math.min(image.width, image.height); // centre square, so nothing is stretched
+    canvas.getContext("2d").drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 64, 64);
+    const data = new Uint8Array(await (await new Promise((ok) => canvas.toBlob(ok, "image/png"))).arrayBuffer());
+    let f = root.entries.get(ICON);
+    if (!f) root.entries.set(ICON, (f = newFile()));
+    Object.assign(f, { data, size: data.length, mtime: BigInt(Date.now()) * 1_000_000n, dirty: true });
+    let text = configText(root);
+    text = tomlSet(tomlSet(text, "", "favicon_path", ICON), "", "use_favicon", true);
+    writeConfig(root, text);
+    await applied();
+  };
+  $("icon-reset").onclick = async () => {
+    root.entries.delete(ICON);
+    hub.treeChanged = true; // lets the next save remove the file from the browser's storage
+    writeConfig(root, tomlDelete(configText(root), "", "favicon_path"));
+    await applied();
+  };
+  show();
 }
 const clock = (t) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 function uptime(ms) {
@@ -170,9 +251,10 @@ async function main() {
   const bytes = await (await fetch(wasmUrl)).arrayBuffer();
   const module = await WebAssembly.compile(bytes);
   status("Loading world…");
-  const store = await openStore("netmc-server");
+  renderServers();
+  const store = await openStore(storeName(current));
   const root = await load(store);
-  rebrand(root);
+  const moved = rebrand(root);
 
   const hub = new Hub({
     module, bytes, root,
@@ -186,6 +268,7 @@ async function main() {
     },
   });
 
+  if (moved) hub.treeChanged = true; // the next save removes pumpkin.toml from storage
   let stopped = false;
   let saving = Promise.resolve();
   const save = () => (saving = saving
@@ -194,7 +277,7 @@ async function main() {
     .catch((err) => log(`[page] saving failed: ${err}\n`)));
   const saver = setInterval(save, SAVE_EVERY_MS);
 
-  setupSettings(root, save);
+  setupSettings(root, save, hub);
   const files = setupFiles({ hub, canChange: () => stopped, persist: save });
   files.render();
   for (const tab of document.querySelectorAll('.tabs button[data-tab="files"]')) tab.addEventListener("click", files.render);
@@ -204,7 +287,22 @@ async function main() {
   if (bridge) connectTunnel(hub);
   else {
     startAgent({
-      hub, tunnelUrl, api, publicDomain, log, info: () => serverInfo(root),
+      hub, tunnelUrl, api, publicDomain, log,
+      known: servers.map((s) => s.host).filter(Boolean),
+      pickHost: (hosts) => {
+        const others = new Set(servers.filter((s) => s !== current).map((s) => s.host));
+        if (!hosts.includes(current.host)) current.host = hosts.find((h) => !others.has(h)) ?? hosts[0];
+        saveServers();
+        renderServers();
+        if ($("rename-form").hidden) $("rename").hidden = false; // a new server only now has an address
+        return current.host;
+      },
+      // A report replaces the browser's previous one, so it lists every server: this one fresh,
+      // the others as their tabs last saw them.
+      info: (host) => {
+        kept(`netmc-info-${current.id}`, { name: host, ...serverInfo(root) });
+        return servers.map((s) => kept(`netmc-info-${s.id}`)).filter((i, n) => i && i.name === servers[n].host);
+      },
       onState: (s) => {
         address = s.address ?? address;
         showAddress(address, s.status === "online" && !stopped);
@@ -231,6 +329,8 @@ async function main() {
     $("line").value = "";
   };
   addEventListener("beforeunload", (e) => { if (!stopped) e.preventDefault(); });
+  setupRename(() => $("restart").onclick());
+  setupDelete(() => stopped);
   watchBackground({ hub, save, running: () => !stopped });
 
   if (bridge) status("Running", "running"); else status("Starting…");
@@ -323,4 +423,105 @@ function watchBackground({ hub, save, running }) {
   addEventListener("pagehide", hidden);
   $("paused-close").onclick = () => ($("paused-banner").hidden = true);
   keepAwake();
+}
+
+// ---- several servers ----------------------------------------------------------------------
+
+/** Sidebar (and the phone's server menu): this browser's servers and "New server". */
+function renderServers() {
+  const items = servers.map((s) => {
+    const li = document.createElement("li");
+    const a = document.createElement("a");
+    a.className = `server-item${s === current ? " selected" : ""}`;
+    a.href = serverUrl(s.id);
+    a.innerHTML = `<span class="dot"></span><span class="server-item-label"><span class="server-item-name"></span><span class="server-item-sub"></span></span>`;
+    if (s === current) a.firstChild.id = "side-dot", a.firstChild.className = $("status-pill")?.className.replace("status-pill", "dot") ?? "dot";
+    a.querySelector(".server-item-name").textContent = label(s);
+    a.querySelector(".server-item-sub").textContent = s === current ? "Java 26.3 · this tab" : "Java 26.3";
+    li.append(a);
+    return li;
+  });
+  if (servers.length < MAX_SERVERS) {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.className = "nav-item new-server";
+    b.textContent = "+ New server";
+    b.onclick = newServer;
+    li.append(b);
+    items.push(li);
+  }
+  $("server-list").replaceChildren(...items);
+  document.querySelector(".title-block h1").textContent = label(current);
+  document.title = `${label(current)} · NetMC Browser Server`;
+  const menu = $("server-switch");
+  menu.replaceChildren(...servers.map((s) => new Option(label(s), s.id, false, s === current)));
+  if (servers.length < MAX_SERVERS) menu.add(new Option("+ New server", ""));
+  menu.onchange = () => (menu.value ? (location.search = serverUrl(menu.value)) : newServer());
+}
+
+/** Gets one more address from the license server and opens a new server with it. */
+async function newServer() {
+  try {
+    const id = crypto.randomUUID().slice(0, 8);
+    const host = bridge ? undefined : (await browserNames(api, await identity(), { op: "add" })).name;
+    servers.push({ id, host });
+    saveServers();
+    location.search = serverUrl(id);
+  } catch (err) {
+    alert(`Could not make a new server: ${err.message ?? err}`);
+    renderServers();
+  }
+}
+
+/** "Change" next to the address: any free name; the old one is free for others at once. */
+function setupRename(restart) {
+  const form = $("rename-form");
+  $("rename").hidden = bridge || !current.host;
+  $("rename").onclick = () => {
+    form.hidden = false;
+    $("rename").hidden = true;
+    $("rename-input").value = label(current);
+    $("rename-suffix").textContent = `.${publicDomain}`;
+    $("rename-error").textContent = "";
+    $("rename-input").focus();
+  };
+  $("rename-cancel").onclick = () => { form.hidden = true; $("rename").hidden = false; };
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const wanted = $("rename-input").value.trim().toLowerCase();
+    if (!wanted || wanted === label(current)) return $("rename-cancel").onclick();
+    const domain = current.host.slice(current.host.indexOf(".") + 1);
+    $("rename-save").disabled = true;
+    try {
+      const r = await browserNames(api, await identity(), { op: "rename", from: current.host, to: `${wanted}.${domain}` });
+      current.host = r.name;
+      saveServers();
+      kept(`netmc-info-${current.id}`, null);
+      log(`[page] address changed to ${wanted}.${publicDomain}, restarting\n`);
+      restart(); // the tunnel registers the new address
+    } catch (err) {
+      $("rename-error").textContent = err.message ?? String(err);
+      $("rename-save").disabled = false;
+    }
+  };
+}
+
+/** Settings → Delete server: its world leaves this browser, its address is free for others. */
+function setupDelete(isStopped) {
+  $("delete-server").onclick = async () => {
+    if (!isStopped()) return alert("Stop the server first.");
+    if (!confirm(`Delete ${label(current)}? Its world is deleted from this browser and its address becomes free for others. This cannot be undone.`)) return;
+    try {
+      if (current.host && !bridge) await browserNames(api, await identity(), { op: "drop", name: current.host }).catch((err) => { if (!/does not belong/.test(err.message)) throw err; });
+      await (await navigator.storage.getDirectory()).removeEntry(storeName(current), { recursive: true }).catch(() => {});
+      kept(`netmc-info-${current.id}`, null);
+      kept(PROXY_KEY, null);
+      servers = servers.filter((s) => s !== current);
+      if (!servers.length) servers = [{ id: crypto.randomUUID().slice(0, 8) }];
+      saveServers();
+      location.search = serverUrl(servers[0].id);
+    } catch (err) {
+      alert(`Could not delete the server: ${err.message ?? err}`);
+    }
+  };
 }

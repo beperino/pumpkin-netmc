@@ -6,8 +6,7 @@
 use fun::FunConfig;
 
 use logging::LoggingConfig;
-use pumpkin_util::world_seed::Seed;
-use pumpkin_util::{Difficulty, GameMode, PermissionLvl, random};
+use pumpkin_util::{Difficulty, GameMode, PermissionLvl};
 use recipe::RecipeConfig;
 use serde::{Deserialize, Serialize};
 use toml_spanner::{Context, Failed, FromToml, Item};
@@ -111,7 +110,7 @@ impl<'de> FromToml<'de> for PumpkinConfig {
 
 impl LoadConfiguration for PumpkinConfig {
     fn get_path() -> &'static Path {
-        Path::new("pumpkin.toml")
+        Path::new("settings.toml") // NetMC: was pumpkin.toml
     }
 
     fn validate(&self) {
@@ -225,9 +224,10 @@ pub struct AdvancedConfiguration {
 #[serde(default)]
 #[toml(ignore_unknown_fields, recoverable)]
 pub struct BasicConfiguration {
-    /// The seed for the world generation.
-    #[toml(default = Self::default().seed, with = crate::toml_adapters::serde_value)]
-    pub seed: Seed,
+    /// The seed for new worlds, as typed in Minecraft (a number or any text). Blank: a random one.
+    /// NetMC: kept as text so the file keeps it blank; a created world keeps its seed in level.dat.
+    #[toml(default = Self::default().seed)]
+    pub seed: String,
     /// The default game difficulty.
     #[toml(default = Self::default().default_difficulty, with = crate::toml_adapters::serde_value)]
     pub default_difficulty: Difficulty,
@@ -299,7 +299,7 @@ pub struct BasicConfiguration {
 impl Default for BasicConfiguration {
     fn default() -> Self {
         Self {
-            seed: Seed(random::get_seed()),
+            seed: String::new(),
             default_difficulty: Difficulty::Normal,
             op_permission_level: PermissionLvl::Four,
             allow_nether: true,

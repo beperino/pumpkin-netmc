@@ -12,7 +12,7 @@
   <div class="brand">
     <img class="wordmark for-dark" src="img/netmc-wordmark.png" alt="NetMC"><img class="wordmark for-light" src="img/netmc-wordmark-ink.png" alt="NetMC">
   </div>
-  <ul class="server-list">
+  <ul class="server-list" id="server-list">
     <li class="server-item selected">
       <span class="dot" id="side-dot"></span>
       <span class="server-item-label"><span class="server-item-name">Browser server</span><span class="server-item-sub">Java 26.3 · this tab</span></span>
@@ -28,6 +28,7 @@
   <header class="server-head">
     <div class="title-block">
       <h1>Browser server</h1>
+      <select id="server-switch" class="server-switch" aria-label="Server"></select>
       <div class="muted">Runs in this browser tab. Keep the tab open while people play<span class="phone-only">, with the screen on</span>.</div>
     </div>
     <div class="actions"><button class="primary" id="stop" disabled>Stop</button></div>
@@ -61,8 +62,14 @@
     <div class="address-row">
       <span class="dot" id="share-dot"></span>
       <span class="address none" id="address">No address yet</span>
+      <button class="small ghost" id="rename" hidden>Change</button>
       <button class="ghost addr-copy" id="copy" title="Copy the address" aria-label="Copy the address" hidden><svg class="icon" viewBox="0 0 16 16"><path d="M5.5 5.5h7v7h-7zM10.5 5.5V3.5h-7v7h2"/></svg></button>
     </div>
+    <form class="rename-form" id="rename-form" hidden>
+      <input id="rename-input" maxlength="32" autocomplete="off" spellcheck="false" aria-label="New address name"><span class="muted" id="rename-suffix"></span>
+      <button class="small primary" id="rename-save">Save</button><button type="button" class="small ghost" id="rename-cancel">Cancel</button>
+      <span class="rename-error" id="rename-error" role="alert"></span>
+    </form>
     <div class="muted">Players join with this address in Minecraft: Java Edition.</div>
     <label class="proxy-row"><span class="muted">Proxy</span>
       <select id="proxy" aria-label="Proxy players join through">
@@ -87,12 +94,25 @@
 
   <div class="tab-panel" id="tab-settings" hidden>
     <form id="settings" class="settings">
+      <div class="setting">
+        <label for="icon-choose"><b>Server icon</b><span class="muted">Shown in Minecraft's server list. Any image; it is cropped to a square of 64×64.</span></label>
+        <div class="icon-pick">
+          <img id="icon-preview" alt="Current server icon" width="64" height="64">
+          <button type="button" class="small" id="icon-choose">Choose image</button>
+          <button type="button" class="small ghost" id="icon-reset" hidden>Use NetMC icon</button>
+          <input type="file" id="icon-file" accept="image/*" hidden>
+        </div>
+      </div>
       <div id="settings-rows"></div>
       <div class="settings-foot">
         <button class="primary" id="settings-save" disabled>Save</button>
         <span class="muted">Difficulty, time and game rules are changed in-game with commands, like <code>/difficulty hard</code>.</span>
       </div>
     </form>
+    <div class="setting danger">
+      <label for="delete-server"><b>Delete server</b><span class="muted">Deletes this server's world from this browser and frees its address for others. Stop the server first.</span></label>
+      <button type="button" class="small" id="delete-server">Delete server</button>
+    </div>
   </div>
   <div class="tab-panel files" id="tab-files" hidden>
     <div class="files-bar">

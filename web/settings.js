@@ -1,5 +1,5 @@
 // NetMC web hosting: the settings the browser build of Pumpkin really applies, read from and
-// written to its pumpkin.toml. Pumpkin reads the file at start, so changes need a restart.
+// written to its settings.toml. Pumpkin reads the file at start, so changes need a restart.
 // Values are edited in place, line by line, so the rest of the file stays as Pumpkin wrote it.
 
 // Pumpkin writes the file flat: basic settings at the top with no header ("" here), advanced
@@ -8,10 +8,11 @@ const JAVA = "networking.java", BASIC = "";
 
 /** Pumpkin's own defaults, shown before the server has written its file. */
 export const SETTINGS = [
-  { section: JAVA, key: "motd", label: "Server list text", hint: "The text under the name in Minecraft's server list.", type: "text", def: "A NetMC browser server" },
+  { section: BASIC, key: "seed", label: "World seed", hint: "Used when a new world is made. Blank: a random world.", type: "text", def: "" },
+  { section: JAVA, key: "motd", label: "Server list text", hint: "The text under the name in Minecraft's server list. Colors and styles with &, like &4red or &lbold.", type: "text", def: "A NetMC browser server", colors: true },
   { section: JAVA, key: "max_players", label: "Max players", type: "number", min: 1, max: 1000, def: 1000 },
   { section: JAVA, key: "view_distance", label: "View distance", hint: "In chunks. Lower is lighter on this PC.", type: "number", min: 2, max: 32, def: 10 },
-  { section: JAVA, key: "simulation_distance", label: "Simulation distance", hint: "How far from players mobs and crops keep moving.", type: "number", min: 2, max: 32, def: 16 },
+  { section: JAVA, key: "simulation_distance", label: "Simulation distance", hint: "How far from players mobs and crops keep moving.", type: "number", min: 2, max: 32, def: 10 },
   { section: BASIC, key: "default_gamemode", label: "Game mode", hint: "For players joining for the first time.", type: "select", options: ["Survival", "Creative", "Adventure", "Spectator"], def: "Survival" },
   { section: BASIC, key: "force_gamemode", label: "Force game mode", hint: "Put every player in this game mode when they join.", type: "bool", def: false },
   { section: BASIC, key: "hardcore", label: "Hardcore", hint: "Difficulty locked to Hard, one life.", type: "bool", def: false },
@@ -57,6 +58,17 @@ export function tomlSet(text, section, key, value) {
   return lines.join("\n");
 }
 
+/** Removes `key = …` from `[section]`, if it is there. */
+export function tomlDelete(text, section, key) {
+  const lines = text.split("\n"), { line } = locate(lines, section, key);
+  if (line >= 0) lines.splice(line, 1);
+  return lines.join("\n");
+}
+
+/** Minecraft's formatting codes typed with & (easier than §): "&4red" ⇄ "§4red". */
+export const toSection = (s) => s.replace(/&([0-9a-fk-or])/gi, "§$1");
+export const toAmpersand = (s) => s.replace(/§([0-9a-fk-or])/gi, "&$1");
+
 /** Self-check: `node web/settings.js` */
 if (typeof process !== "undefined" && process.argv?.[1]?.endsWith("settings.js")) {
   const assert = (await import("node:assert")).default;
@@ -66,6 +78,10 @@ if (typeof process !== "undefined" && process.argv?.[1]?.endsWith("settings.js")
   assert.equal(tomlGet(src, BASIC, "hardcore"), false);
   assert.equal(tomlGet(src, BASIC, "allow_end"), undefined);
   assert.equal(tomlGet(src, BASIC, "max_players"), undefined);
+  assert.equal(tomlGet(tomlDelete(src, BASIC, "seed"), BASIC, "seed"), undefined);
+  assert.equal(tomlGet(tomlDelete(src, BASIC, "seed"), JAVA, "max_players"), 1000);
+  assert.equal(toSection("&4Red &lBold && &z"), "§4Red §lBold && &z");
+  assert.equal(toAmpersand(toSection("&aHi")), "&aHi");
   let out = tomlSet(src, JAVA, "max_players", 10);
   assert.equal(tomlGet(out, JAVA, "max_players"), 10);
   assert.equal(tomlGet(out, `${JAVA}.compression`, "max_players"), 7);

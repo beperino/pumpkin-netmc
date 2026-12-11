@@ -37,17 +37,28 @@ export async function identity() {
   return { apk, sign: async (bytes) => new Uint8Array(await crypto.subtle.sign("Ed25519", pair.privateKey, bytes)) };
 }
 
-/** POST /v1/token, signed like the app's requests (website/server/license.ts `verifyRequest`). */
-export async function fetchToken(api, id, names) {
+/** POST /v1/token, signed like the app's requests (website/server/license.ts `verifyRequest`).
+ *  `browser`: this is a browser tab (up to 3 addresses it can rename, see /v1/browser-names). */
+export async function fetchToken(api, id, names = []) {
   const ts = Math.floor(Date.now() / 1000);
-  const parts = ["netmc-license-v1", "token", id.apk, String(ts), ""];
-  if (names) parts.push(names.join("\n"));
+  const parts = ["netmc-license-v1", "token", id.apk, String(ts), "", names.join("\n")];
   const sig = b64url(await id.sign(enc.encode(parts.join("\0"))));
   const res = await fetch(`${api}/v1/token`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ apk: id.apk, ts, sig, ...(names ? { names } : {}) }),
+    body: JSON.stringify({ apk: id.apk, ts, sig, names, browser: true }),
   });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error ?? `license server: HTTP ${res.status}`);
+  return body;
+}
+
+/** POST /v1/browser-names: {op: "add"} | {op: "rename", from, to} | {op: "drop", name}.
+ *  Returns the token response plus `name` (the new or renamed address). */
+export async function browserNames(api, id, op) {
+  const ts = Math.floor(Date.now() / 1000), raw = JSON.stringify(op);
+  const sig = b64url(await id.sign(enc.encode(["netmc-license-v1", "browser-names", id.apk, String(ts), "", raw].join("\0"))));
+  const res = await fetch(`${api}/v1/browser-names`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ apk: id.apk, ts, sig, op: raw }) });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(body.error ?? `license server: HTTP ${res.status}`);
   return body;
@@ -229,18 +240,22 @@ function dataOpenLength(b) {
  * @param {string} [o.publicDomain]  shown domain for the token's domain (e.g. "de.netmc.org")
  * @param {(text: string) => void} o.log
  * @param {(state: {status: string, address?: string}) => void} o.onState
- * @param {() => object} [o.info]  what the website's server list shows (platform, version,
- *   whitelist, joined); reported when online and every 10 minutes
+ * @param {(host: string) => object[]} [o.info]  every server of this browser for the website's
+ *   server list (name, platform, version, whitelist, joined), given this tab's address; reported
+ *   when online and every 10 minutes (a report replaces the browser's previous one)
+ * @param {(hosts: string[]) => string} [o.pickHost]  which of the token's addresses this server
+ *   uses (default: the first)
+ * @param {string[]} [o.known]  the addresses this browser's servers use, so they are kept
  */
-export function startAgent({ hub, tunnelUrl, api, publicDomain, log, onState, info }) {
+export function startAgent({ hub, tunnelUrl, api, publicDomain, log, onState, info, pickHost = (hosts) => hosts[0], known = [] }) {
   let stopped = false, ws = null, retry = 1000, refreshTimer = null, reportTimer = null;
 
   async function run() {
     const id = await identity();
-    let tok = await fetchToken(api, id);
-    const host = tok.hosts?.[0];
+    let tok = await fetchToken(api, id, known);
+    const host = tok.hosts?.length ? pickHost(tok.hosts) : undefined;
     if (!host) throw new Error("the license server gave this browser no address");
-    const sendInfo = () => info && report(api, id, [{ name: host, ...info() }]).catch((e) => log(`[netmc] server list report failed: ${e.message ?? e}\n`));
+    const sendInfo = () => info && report(api, id, info(host)).catch((e) => log(`[netmc] server list report failed: ${e.message ?? e}\n`));
     clearInterval(reportTimer);
     reportTimer = setInterval(sendInfo, 10 * 60_000);
     // Confirm the address is in use, which keeps it reserved for this browser.

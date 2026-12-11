@@ -8,7 +8,7 @@ fn missing_values_are_written_without_resetting_explicit_settings()
 -> Result<(), Box<dyn std::error::Error>> {
     let dir = std::env::temp_dir().join(format!("pumpkin-config-{}", uuid::Uuid::new_v4()));
     fs::create_dir(&dir)?;
-    let path = dir.join("pumpkin.toml");
+    let path = dir.join("settings.toml");
     fs::write(
         &path,
         "default_gamemode = \"Creative\"\nforce_gamemode = true\naccepts-transfers = false\n[telemetry]\nenabled = false\n",
@@ -66,7 +66,7 @@ interval_secs = 600
 "#;
     let dir = std::env::temp_dir().join(format!("pumpkin-config-{}", uuid::Uuid::new_v4()));
     fs::create_dir(&dir)?;
-    let path = dir.join("pumpkin.toml");
+    let path = dir.join("settings.toml");
     fs::write(&path, source)?;
     let config = PumpkinConfig::load(&dir);
     let unchanged = fs::read_to_string(&path)?;

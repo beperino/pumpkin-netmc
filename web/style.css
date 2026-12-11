@@ -83,6 +83,15 @@ button.ghost:hover { background: var(--hover); color: var(--text); }
 .server-item-label { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
 .server-item-name { font-weight: 500; color: var(--text); }
 .server-item-sub { color: var(--muted); font: 11.5px var(--mono); }
+button.nav-item { width: 100%; background: transparent; border: 0; border-radius: 0; font: inherit; text-align: left; cursor: pointer; height: auto; }
+.new-server { color: var(--muted); }
+.server-switch { display: none; }
+.rename-form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 2px; }
+.rename-form input { height: var(--control); padding: 0 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); color: var(--text); font: 500 14px var(--mono); width: min(220px, 50vw); }
+.rename-error { flex-basis: 100%; color: var(--error-text); font-size: 12.5px; }
+.rename-error:empty { display: none; }
+.setting.danger { max-width: 720px; border-bottom: 0; margin-top: 18px; }
+.setting.danger button { color: var(--error-text); }
 .sidebar-bottom { margin-top: auto; padding-top: 6px; border-top: 1px solid var(--line); display: grid; }
 
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex: none; }
@@ -143,6 +152,7 @@ main { flex: 1; height: 100vh; overflow-y: auto; padding: 26px clamp(20px, 3vw, 
 
 @media (max-width: 760px) {
   .sidebar { display: none; }
+  .server-switch { display: block; margin-top: 6px; height: var(--control); padding: 0 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); color: var(--text); font: inherit; }
   main { padding: 18px 16px 20px; }
   .ov-status { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .status-pill, .stat { border-right: 0; padding: 10px 12px 10px 0; }
@@ -167,6 +177,8 @@ main { flex: 1; height: 100vh; overflow-y: auto; padding: 26px clamp(20px, 3vw, 
   height: var(--control); padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius);
   background: var(--raised); color: var(--text); font: inherit;
 }
+.icon-pick { display: flex; align-items: center; gap: 8px; flex: none; }
+.icon-pick img { width: 64px; height: 64px; image-rendering: pixelated; border: 1px solid var(--border); border-radius: 4px; }
 .setting input[type="text"] { width: min(320px, 50vw); }
 .setting input[type="number"] { width: 96px; font-family: var(--mono); }
 .setting input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }

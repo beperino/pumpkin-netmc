@@ -25,7 +25,7 @@ use pumpkin_gametest::{
     GameTestBatchReport, GameTestReporter, GameTestRetryOptions, GameTestRotation, GameTestRunner,
     RecordingGameTestReporter, VERIFY_TEST_BATCH_SIZE, resource_selector_matches,
 };
-use pumpkin_util::{GameMode, text::TextComponent, world_seed::Seed};
+use pumpkin_util::{GameMode, text::TextComponent};
 use tracing::info;
 use zip::ZipArchive;
 
@@ -119,7 +119,7 @@ pub async fn run(options: GameTestOptions) -> Result<(), String> {
 
     let basic_config = BasicConfiguration {
         default_level_name: world_dir.to_string_lossy().into_owned(),
-        seed: Seed(0),
+        seed: "0".to_string(),
         default_gamemode: GameMode::Creative,
         ..Default::default()
     };
