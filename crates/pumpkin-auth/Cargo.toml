@@ -19,8 +19,12 @@ rsa.workspace = true
 sha2.workspace = true
 crypto-bigint.workspace = true
 
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
 reqwest.workspace = true
 rustls.workspace = true
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+netmc-web-http = { path = "../netmc-web-http" }
 
 [target.'cfg(target_os = "android")'.dependencies]
 webpki-root-certs.workspace = true

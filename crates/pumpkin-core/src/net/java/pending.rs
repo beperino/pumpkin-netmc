@@ -233,19 +233,20 @@ impl PendingConnection {
         if let Some(payload) = payload
             && let Err(err) = self.network_writer.write_packet(payload).await
         {
-            warn!("Failed to send packet to client {}: {}", self.id, err);
+            // NetMC: a client that hangs up during status or login (server list pings) is normal.
+            debug!("Failed to send packet to client {}: {}", self.id, err);
             self.close();
             return;
         }
         for extra in extras {
             if let Err(err) = self.network_writer.write_packet(extra).await {
-                warn!("Failed to send extra packet to client {}: {}", self.id, err);
+                debug!("Failed to send extra packet to client {}: {}", self.id, err);
                 self.close();
                 return;
             }
         }
         if let Err(err) = self.network_writer.flush().await {
-            warn!("Failed to flush packet for client {}: {}", self.id, err);
+            debug!("Failed to flush packet for client {}: {}", self.id, err);
             self.close();
         }
     }

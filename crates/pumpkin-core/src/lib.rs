@@ -3,9 +3,16 @@
 #![allow(clippy::significant_drop_in_scrutinee)]
 // Not warn event sending macros
 #![allow(unused_labels, deprecated)]
+// Browser build: imports used only by the native-only listener, console and services.
+#![cfg_attr(target_family = "wasm", allow(unused_imports))]
 
 #[macro_use]
 extern crate pumpkin_macros;
+
+// Browser build (NetMC web hosting): the same `reqwest` paths, served by a stand-in without
+// sockets or TLS.
+#[cfg(target_family = "wasm")]
+extern crate netmc_web_http as reqwest;
 
 use crate::crash::CrashReport;
 use crate::data::VanillaData;
@@ -19,6 +26,7 @@ use crate::net::bedrock::{
 use crate::net::java::JavaClient;
 use crate::net::java::pending::PendingConnection;
 use crate::net::{ClientPlatform, DisconnectReason, PacketHandlerResult, PacketRateLimiter};
+#[cfg(not(target_family = "wasm"))]
 use crate::net::{lan_broadcast::LANBroadcast, management::ManagementServer, query};
 use crate::plugin::loader::PluginLoader;
 use crate::plugin::server::server_command::ServerCommandEvent;
@@ -360,8 +368,10 @@ impl PumpkinServer {
 
         let ice_socket = Self::bind_bedrock_ice(&server).await?;
 
+        #[cfg(not(target_family = "wasm"))]
         let management = server.advanced_config.networking.management.clone();
 
+        #[cfg(not(target_family = "wasm"))]
         if management.enabled {
             let management_server = server.clone();
             server.spawn_task(async move {
@@ -369,6 +379,7 @@ impl PumpkinServer {
             });
         }
 
+        #[cfg(not(target_family = "wasm"))]
         if let Some(listener) = &tcp_listener {
             // In the event the user puts 0 for their port, this will allow us to know what port it is running on
             let addr = listener.local_addr().unwrap_or_else(|_| {
@@ -415,6 +426,26 @@ impl PumpkinServer {
         })
     }
 
+    /// Browser build: the host hands over an already listening socket, since WASI cannot bind.
+    /// Its descriptor is `PUMPKIN_LISTEN_FD` (default 3; wasi-libc looks for preopened
+    /// directories from 3 up and stops at the first other descriptor).
+    #[cfg(target_family = "wasm")]
+    #[expect(clippy::unused_async)]
+    async fn bind_java(address: SocketAddr) -> Result<TcpListener, ServerSetupError> {
+        use std::os::wasi::io::FromRawFd;
+        let fd = std::env::var("PUMPKIN_LISTEN_FD")
+            .ok()
+            .and_then(|fd| fd.parse().ok())
+            .unwrap_or(3);
+        // SAFETY: the host's pre-opened listening socket, which nothing else owns.
+        let listener = unsafe { std::net::TcpListener::from_raw_fd(fd) };
+        listener
+            .set_nonblocking(true)
+            .and_then(|()| TcpListener::from_std(listener))
+            .map_err(|source| ServerSetupError::JavaBind { address, source })
+    }
+
+    #[cfg(not(target_family = "wasm"))]
     async fn bind_java(address: SocketAddr) -> Result<TcpListener, ServerSetupError> {
         TcpListener::bind(address).await.map_err(|e| {
             match e.kind() {
@@ -649,6 +680,8 @@ impl PumpkinServer {
             tcp_result = resolve_some(self.tcp_listener.as_ref(), tokio::net::TcpListener::accept) => {
                 match tcp_result {
                     Ok((connection, client_addr)) => {
+                        // NetMC web: the browser build's sockets have no TCP options.
+                        #[cfg(not(target_os = "wasi"))]
                         if let Err(e) = connection.set_nodelay(true) {
                             warn!("Failed to set TCP_NODELAY: {e}");
                         }
@@ -771,7 +804,7 @@ impl PumpkinServer {
     }
 }
 
-fn setup_stdin_console(server: &Arc<Server>) {
+pub fn setup_stdin_console(server: &Arc<Server>) {
     let (tx, mut rx) = tokio::sync::mpsc::channel(1);
     std::thread::spawn(move || {
         while !SHOULD_STOP.load(Ordering::Relaxed) {

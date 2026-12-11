@@ -1,3 +1,5 @@
+// Browser build: no UDP, so no Bedrock WebRTC sessions.
+#[cfg_attr(target_family = "wasm", path = "nethernet_web.rs")]
 pub mod nethernet;
 pub mod play;
 pub(crate) mod recipe;

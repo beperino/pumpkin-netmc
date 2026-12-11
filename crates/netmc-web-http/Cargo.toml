@@ -1,0 +1,16 @@
+[package]
+name = "netmc-web-http"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0"
+description = "Browser build (NetMC web hosting): the small part of the reqwest API Pumpkin uses."
+publish = false
+
+[dependencies]
+bytes.workspace = true
+http = "1.5"
+serde.workspace = true
+url = "2.5"
+
+[lints]
+workspace = true

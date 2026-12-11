@@ -5,6 +5,7 @@ use std::{
     time::Duration,
 };
 
+#[cfg(not(target_family = "wasm"))]
 use notify::{EventKind, RecursiveMode, Watcher, event::ModifyKind};
 use tracing::{debug, error, info, warn};
 
@@ -13,6 +14,7 @@ use crate::server::Server;
 
 /// Plugin files a watcher event wrote, spelled as the directory scan spells them. The watcher
 /// reports absolute paths, and a record from the startup scan would not match one.
+#[cfg(not(target_family = "wasm"))]
 pub(super) fn changed_plugin_files(event: &notify::Event) -> Vec<PathBuf> {
     // Windows reports a write as `ModifyKind::Any`
     if !matches!(
@@ -107,7 +109,16 @@ impl PluginManager {
             .retain(|path| path.exists());
     }
 
+    /// Browser build: there is no file watcher, so hot reloading stays off.
+    #[cfg(target_family = "wasm")]
+    #[expect(clippy::unused_async)]
+    pub async fn start_watcher(self: &Arc<Self>, _server: &Arc<Server>) -> Result<(), ManagerError> {
+        warn!("Plugin hot reloading is not available in the browser");
+        Ok(())
+    }
+
     /// Start watching the plugins directory for changes
+    #[cfg(not(target_family = "wasm"))]
     pub async fn start_watcher(self: &Arc<Self>, server: &Arc<Server>) -> Result<(), ManagerError> {
         // Held until the task is stored, so two starts cannot both spawn a watcher
         let mut task_slot = self.hot_reload_task.write().await;

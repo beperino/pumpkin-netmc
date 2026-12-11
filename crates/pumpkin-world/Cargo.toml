@@ -18,7 +18,6 @@ bytes.workspace = true
 tokio = { workspace = true, features = [
     "macros",
     "sync",
-    "fs",
     "io-util",
     "time",
 ] }
@@ -50,6 +49,9 @@ tokio-util = { workspace = true, features = ["rt"] }
 rand.workspace = true
 rustc-hash.workspace = true
 slotmap.workspace = true
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+tokio = { workspace = true, features = ["fs"] }
 
 [dev-dependencies]
 tempfile.workspace = true

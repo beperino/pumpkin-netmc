@@ -4,6 +4,7 @@ pub mod handlers;
 pub mod hub;
 pub mod rpc;
 
+#[cfg(not(target_family = "wasm"))]
 use std::{
     collections::HashSet,
     net::SocketAddr,
@@ -11,6 +12,7 @@ use std::{
     time::Duration,
 };
 
+#[cfg(not(target_family = "wasm"))]
 use axum::{
     Router,
     body::Body,
@@ -22,23 +24,33 @@ use axum::{
     response::{IntoResponse, Response},
     routing::get,
 };
+#[cfg(not(target_family = "wasm"))]
 use futures::{SinkExt, StreamExt};
+#[cfg(not(target_family = "wasm"))]
 use pumpkin_config::networking::management::ManagementServerConfig;
+#[cfg(not(target_family = "wasm"))]
 use pumpkin_data::packet::CURRENT_MC_VERSION;
+#[cfg(not(target_family = "wasm"))]
 use serde_json::Value;
+#[cfg(not(target_family = "wasm"))]
 use tokio::net::TcpListener;
+#[cfg(not(target_family = "wasm"))]
 use tracing::{debug, error, info, warn};
 
+#[cfg(not(target_family = "wasm"))]
 use crate::server::Server;
 
+#[cfg(not(target_family = "wasm"))]
 use self::{
     auth::SecurityCheckResult,
     dto::{PlayerDto, ServerState, VersionDto},
     rpc::{RpcError, RpcRequest, RpcResponse},
 };
 
+#[cfg(not(target_family = "wasm"))]
 pub struct ManagementServer;
 
+#[cfg(not(target_family = "wasm"))]
 #[derive(Clone)]
 struct AppState {
     server: Arc<Server>,
@@ -46,6 +58,7 @@ struct AppState {
     allowed_origins: Arc<HashSet<String>>,
 }
 
+#[cfg(not(target_family = "wasm"))]
 impl ManagementServer {
     pub async fn run(config: &ManagementServerConfig, server: Arc<Server>) {
         if !config.enabled {
@@ -96,6 +109,7 @@ impl ManagementServer {
     }
 }
 
+#[cfg(not(target_family = "wasm"))]
 async fn run_heartbeat_loop(server: Arc<Server>) {
     loop {
         let interval = server
@@ -127,6 +141,7 @@ async fn run_heartbeat_loop(server: Arc<Server>) {
     }
 }
 
+#[cfg(not(target_family = "wasm"))]
 async fn ws_handler(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -156,6 +171,7 @@ async fn ws_handler(
     }
 }
 
+#[cfg(not(target_family = "wasm"))]
 async fn handle_socket(socket: WebSocket, server: Arc<Server>) {
     debug!("Management WebSocket connection opened");
     let (mut sender, mut receiver) = socket.split();
@@ -208,6 +224,7 @@ async fn handle_socket(socket: WebSocket, server: Arc<Server>) {
     debug!("Management WebSocket connection closed");
 }
 
+#[cfg(not(target_family = "wasm"))]
 async fn handle_json_text(text: &str, server: &Arc<Server>) -> Option<String> {
     let parsed: Value = match serde_json::from_str(text) {
         Ok(v) => v,

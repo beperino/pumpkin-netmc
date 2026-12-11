@@ -2413,6 +2413,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "netmc-web-http"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "http",
+ "serde",
+ "url",
+]
+
+[[package]]
 name = "nix"
 version = "0.31.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2665,8 +2675,6 @@ dependencies = [
 [[package]]
 name = "parking_lot_core"
 version = "0.9.12"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2621685985a2ebf1c516881c026032ac7deafcda1a2c9b7850dc81e3dfcb64c1"
 dependencies = [
  "cfg-if",
  "libc",
@@ -3036,6 +3044,7 @@ dependencies = [
  "crypto-bigint",
  "ecdsa",
  "md5",
+ "netmc-web-http",
  "p384",
  "reqwest",
  "rsa",
@@ -3131,6 +3140,7 @@ dependencies = [
  "libc",
  "libloading",
  "md5",
+ "netmc-web-http",
  "notify",
  "png",
  "pumpkin-auth",
@@ -3503,6 +3513,16 @@ dependencies = [
  "tracing",
  "uuid",
  "wasmtime",
+]
+
+[[package]]
+name = "pumpkin-web"
+version = "0.2.2+26.3-26.70"
+dependencies = [
+ "pumpkin-config",
+ "pumpkin-core",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]

@@ -1,6 +1,8 @@
 use arc_swap::ArcSwap;
 use futures::{FutureExt, future::join_all};
-use loader::{LoaderError, PluginLoader, native::NativePluginLoader};
+#[cfg(not(target_family = "wasm"))]
+use loader::native::NativePluginLoader;
+use loader::{LoaderError, PluginLoader};
 use std::{
     any::Any,
     borrow::Cow,
@@ -621,11 +623,14 @@ impl PluginManager {
     pub fn new(extra_loaders: Vec<Arc<dyn PluginLoader>>) -> Self {
         // Place extra loaders (such as `WasmPluginLoader` and `NativeWitPluginLoader`) ahead of
         // the legacy Rust-ABI `NativePluginLoader`, which matches any OS shared library extension.
+        // Browser build: no shared libraries to load, so no native fallback loader.
+        #[cfg(target_family = "wasm")]
+        let fallback = std::iter::empty();
+        #[cfg(not(target_family = "wasm"))]
+        let fallback = std::iter::once(Arc::new(NativePluginLoader) as Arc<dyn PluginLoader>);
         let loaders = extra_loaders
             .into_iter()
-            .chain(std::iter::once(
-                Arc::new(NativePluginLoader) as Arc<dyn PluginLoader>
-            ))
+            .chain(fallback)
             .map(|loader| RegisteredLoader {
                 owner: None,
                 loader,

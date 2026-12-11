@@ -40,7 +40,6 @@ tokio = { workspace = true, features = [
 ] }
 thiserror.workspace = true
 futures.workspace = true
-notify.workspace = true
 
 # config
 serde.workspace = true
@@ -53,8 +52,6 @@ bytes.workspace = true
 
 rand.workspace = true
 
-# Console line reading
-rustyline.workspace = true
 
 # encryption
 aes.workspace = true
@@ -64,9 +61,6 @@ rsa.workspace = true
 ed25519-dalek.workspace = true
 hex.workspace = true
 
-# authentication
-reqwest = { workspace = true, features = ["json"] }
-rustls.workspace = true
 
 sha1.workspace = true
 md5.workspace = true
@@ -83,21 +77,17 @@ tracing-subscriber.workspace = true
 
 time = { workspace = true, features = ["parsing", "macros", "local-offset"] }
 
-# plugins
-libloading.workspace = true
 rustc-hash.workspace = true
+sysinfo.workspace = true
+rustyline.workspace = true
 
 # Task handling
 tokio-util = { workspace = true, features = ["rt"] }
 
-# System details & Rustc version
-sysinfo.workspace = true
 
 flate2.workspace = true
 
-axum = { workspace = true, features = ["ws"] }
 subtle.workspace = true
-webrtc.workspace = true
 async-trait.workspace = true
 
 
@@ -106,6 +96,18 @@ png = { version = "0.18.1", default-features = false }
 
 indexmap.workspace = true
 xxhash-rust.workspace = true
+
+# Native-only: the browser build (wasm, NetMC web hosting) leaves these out.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+notify.workspace = true
+reqwest = { workspace = true, features = ["json"] }
+rustls.workspace = true
+libloading.workspace = true
+axum = { workspace = true, features = ["ws"] }
+webrtc.workspace = true
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+netmc-web-http = { path = "../netmc-web-http" }
 
 [target.'cfg(unix)'.dependencies]
 libc = { workspace = true }

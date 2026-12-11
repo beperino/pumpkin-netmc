@@ -1,3 +1,4 @@
+#[cfg(not(target_family = "wasm"))]
 use axum::http::HeaderMap;
 use std::collections::HashSet;
 use subtle::ConstantTimeEq;
@@ -7,6 +8,7 @@ pub enum SecurityCheckResult {
     Denied(&'static str),
 }
 
+#[cfg(not(target_family = "wasm"))]
 pub fn check_auth<S: std::hash::BuildHasher>(
     headers: &HeaderMap,
     configured_secret: &str,
@@ -64,6 +66,7 @@ pub fn is_valid_secret(supplied: &str, configured: &str) -> bool {
 }
 
 #[cfg(test)]
+#[cfg(not(target_family = "wasm"))]
 mod tests {
     use super::*;
     use axum::http::HeaderValue;

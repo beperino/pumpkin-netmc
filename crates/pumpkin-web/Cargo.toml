@@ -1,0 +1,17 @@
+[package]
+name = "pumpkin-web"
+version.workspace = true
+description = "Pumpkin for the browser (NetMC web hosting), built for wasm32-wasip1-threads."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+pumpkin-core.workspace = true
+pumpkin-config.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+tracing.workspace = true
+
+[lints]
+workspace = true

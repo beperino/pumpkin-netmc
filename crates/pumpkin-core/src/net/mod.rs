@@ -33,11 +33,13 @@ pub mod chat;
 pub mod chunk_sender;
 pub use chunk_sender::{ChunkSendOutcome, ChunkSender};
 pub mod java;
+#[cfg(not(target_family = "wasm"))]
 pub mod lan_broadcast;
 pub mod packet_limiter;
 pub use packet_limiter::PacketRateLimiter;
 pub mod management;
 mod proxy;
+#[cfg(not(target_family = "wasm"))]
 pub mod query;
 
 #[derive(Deserialize, Debug)]

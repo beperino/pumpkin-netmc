@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetMC Browser Server</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand">
+    <img class="wordmark for-dark" src="img/netmc-wordmark.png" alt="NetMC"><img class="wordmark for-light" src="img/netmc-wordmark-ink.png" alt="NetMC">
+  </div>
+  <ul class="server-list">
+    <li class="server-item selected">
+      <span class="dot" id="side-dot"></span>
+      <span class="server-item-label"><span class="server-item-name">Browser server</span><span class="server-item-sub">Pumpkin · this tab</span></span>
+    </li>
+  </ul>
+  <div class="sidebar-bottom">
+    <a class="nav-item" href="https://netmc.org/" target="_blank" rel="noopener">Get the NetMC app</a>
+  </div>
+</aside>
+
+<main>
+  <header class="server-head">
+    <div class="title-block">
+      <h1>Browser server</h1>
+      <div class="muted">Runs in this browser tab. Keep the tab open while people play.</div>
+    </div>
+    <div class="actions"><button class="primary" id="stop" disabled>Stop</button></div>
+  </header>
+
+  <div class="banner" id="restart-banner" hidden>
+    <span>Settings saved. They apply after a restart.</span>
+    <button class="primary small" id="restart">Restart now</button>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button class="active" data-tab="overview" role="tab" aria-selected="true">Overview</button>
+    <button data-tab="settings" role="tab" aria-selected="false">Settings</button>
+    <button data-tab="files" role="tab" aria-selected="false">Files</button>
+  </nav>
+
+  <div class="tab-panel overview" id="tab-overview">
+  <section class="card ov-status">
+    <div class="status-pill starting" id="status-pill"><span class="dot"></span><span id="status">Loading…</span></div>
+    <div class="stat"><span>Players</span><b id="stat-players">—</b></div>
+    <div class="stat"><span>Memory</span><b id="stat-mem">—</b></div>
+    <div class="stat"><span>Uptime</span><b id="stat-uptime">—</b></div>
+  </section>
+
+  <section class="card share">
+    <div class="address-row">
+      <span class="dot" id="share-dot"></span>
+      <span class="address none" id="address">No address yet</span>
+      <button class="ghost addr-copy" id="copy" title="Copy the address" aria-label="Copy the address" hidden><svg class="icon" viewBox="0 0 16 16"><path d="M5.5 5.5h7v7h-7zM10.5 5.5V3.5h-7v7h2"/></svg></button>
+    </div>
+    <div class="muted">Players join with this address in Minecraft: Java Edition.</div>
+    <label class="proxy-row"><span class="muted">Proxy</span>
+      <select id="proxy" aria-label="Proxy players join through">
+        <option value="ch-1">Switzerland</option>
+        <option value="de-1">Germany (Nuremberg)</option>
+      </select>
+    </label>
+  </section>
+
+  <section class="card world">
+    <span class="label-mono">World</span>
+    <span>Saved in this browser, not on NetMC.</span>
+    <span class="muted" id="saved"></span>
+  </section>
+
+  <section class="card ov-console">
+    <div class="ov-console-head"><h3>Console</h3><button class="small ghost" id="clear" title="Clear the console">Clear console</button></div>
+    <div id="log" class="console-log" aria-live="polite"></div>
+    <form id="cmd" class="console-form"><input id="line" autocomplete="off" spellcheck="false" placeholder="Type a command, e.g. op YourName" aria-label="Server command"></form>
+  </section>
+  </div>
+
+  <div class="tab-panel" id="tab-settings" hidden>
+    <form id="settings" class="settings">
+      <div id="settings-rows"></div>
+      <div class="settings-foot">
+        <button class="primary" id="settings-save" disabled>Save</button>
+        <span class="muted">Difficulty, time and game rules are changed in-game with commands, like <code>/difficulty hard</code>.</span>
+      </div>
+    </form>
+  </div>
+  <div class="tab-panel files" id="tab-files" hidden>
+    <div class="files-bar">
+      <nav class="files-path" id="files-path" aria-label="Folder"></nav>
+      <div class="files-actions">
+        <button class="small" id="files-upload">Upload files</button>
+        <button class="small" id="files-upload-dir">Upload folder</button>
+        <button class="small" id="files-zip" title="Download this folder as a .zip">Download .zip</button>
+        <input type="file" id="files-upload-input" multiple hidden>
+        <input type="file" id="files-upload-dir-input" webkitdirectory hidden>
+      </div>
+    </div>
+    <p class="muted" id="files-locked">Stop the server to edit, upload or delete files. It keeps the world open while it runs. Downloading works any time.</p>
+    <p class="muted" id="files-note" aria-live="polite"></p>
+    <table class="files-table">
+      <thead><tr><th>Name</th><th>Size</th><th>Changed</th><th></th></tr></thead>
+      <tbody id="files-list"></tbody>
+    </table>
+    <p class="muted" id="files-empty" hidden>This folder is empty.</p>
+    <section class="editor" id="editor" hidden>
+      <div class="editor-head"><code id="editor-name"></code><span><button class="small primary" id="editor-save">Save</button> <button class="small ghost" id="editor-close">Close</button></span></div>
+      <textarea id="editor-text" spellcheck="false" aria-label="File contents"></textarea>
+    </section>
+  </div>
+</main>
+<script type="module" src="page.js"></script>
+</body>
+</html>
