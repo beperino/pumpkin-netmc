@@ -16,6 +16,10 @@ const wasmUrl = params.get("wasm") ?? "pumpkin-web.wasm";
 const wsBase = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}`;
 // ?bridge: local development through bridge.mjs instead of a NetMC proxy.
 const bridge = params.has("bridge");
+// ?embed: one server inside the page's frame (see runShell); without it, the page is the shell.
+const embedded = params.has("embed");
+if (embedded) document.body.classList.add("embedded");
+const toShell = (msg) => parent.postMessage({ netmc: msg.type, ...msg }, location.origin);
 // Up to 3 servers per browser (the license server allows 3 addresses), each with its own world,
 // address and proxy; ?server=<id> picks one. The first keeps the storage names from before ("main").
 const MAX_SERVERS = 3, SERVERS_KEY = "netmc-servers";
@@ -439,7 +443,8 @@ function connectTunnel(hub) {
   };
 }
 
-main().catch((err) => { status("Failed", "bad"); log(`[page] ${err?.stack ?? err}\n`); });
+if (embedded || bridge) main().catch((err) => { status("Failed", "bad"); log(`[page] ${err?.stack ?? err}\n`); });
+else runShell();
 
 /** Phones pause a tab that is in the background or has its screen off, and the server with it.
  *  Keeps the screen on while the server runs, saves when the tab is hidden, and afterwards says
@@ -508,11 +513,17 @@ function renderServers() {
   const menu = $("server-switch");
   menu.replaceChildren(...servers.map((s) => new Option(label(s), s.id, false, s === current)));
   if (servers.length < MAX_SERVERS) menu.add(new Option("+ New server", ""));
-  menu.onchange = () => (menu.value ? (location.search = serverUrl(menu.value)) : newServer());
+  menu.onchange = () => {
+    if (embedded) {
+      toShell(menu.value ? { type: "select", id: menu.value } : { type: "new" });
+      menu.value = current.id;
+    } else if (menu.value) location.search = serverUrl(menu.value);
+    else newServer();
+  };
 }
 
 /** Opens a new server with an address of this browser that no server uses, or one more. */
-async function newServer() {
+async function newServer(opened = (id) => (location.search = serverUrl(id))) {
   try {
     const id = crypto.randomUUID().slice(0, 8);
     let host;
@@ -522,7 +533,7 @@ async function newServer() {
       host = (await fetchToken(api, me, used)).hosts.find((h) => !used.includes(h)) ?? (await browserNames(api, me, { op: "add" })).name;
     }
     kept(SERVERS_KEY, [...loadServers(), { id, host }]);
-    location.search = serverUrl(id);
+    opened(id);
   } catch (err) {
     alert(`Could not make a new server: ${err.message ?? err}`);
     renderServers();
@@ -575,9 +586,107 @@ function setupDelete(isStopped) {
       servers = loadServers().filter((s) => s.id !== current.id);
       if (!servers.length) servers = [{ id: crypto.randomUUID().slice(0, 8) }];
       kept(SERVERS_KEY, servers);
+      if (embedded) return toShell({ type: "deleted", id: current.id });
       location.search = serverUrl(servers[0].id);
     } catch (err) {
       alert(`Could not delete the server: ${err.message ?? err}`);
     }
   };
+}
+
+// ---- the shell ------------------------------------------------------------------------------
+
+/** The page without ?embed: the sidebar, and every server opened in this tab in its own frame.
+ *  Switching only shows another frame, so nothing stops, and all servers run in the visible tab
+ *  (browsers slow down background tabs, which starves servers that run in other tabs). */
+function runShell() {
+  document.body.classList.add("shell");
+  const frames = document.createElement("div");
+  frames.className = "frames";
+  document.querySelector("main").replaceWith(frames);
+  const open = new Map(); // server id → its frame
+  let shown = null;
+  const frameUrl = (id) => {
+    const p = new URLSearchParams(location.search);
+    p.set("server", id);
+    p.set("embed", "");
+    return `?${p}`;
+  };
+  const frameOf = (id) => {
+    let f = open.get(id);
+    if (!f) {
+      f = document.createElement("iframe");
+      f.title = "Server";
+      f.src = frameUrl(id);
+      frames.append(f);
+      open.set(id, f);
+    }
+    return f;
+  };
+  function select(id) {
+    const list = loadServers();
+    if (!list.some((s) => s.id === id)) id = list[0].id;
+    frameOf(id);
+    for (const [k, f] of open) f.hidden = k !== id;
+    shown = id;
+    history.replaceState(null, "", serverUrl(id));
+    render();
+  }
+  /** Sidebar: each server with its state as its frame shows it. */
+  function render() {
+    const list = loadServers();
+    const items = list.map((s) => {
+      const doc = open.get(s.id)?.contentDocument;
+      const state = doc?.getElementById("status")?.textContent;
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.className = `server-item${s.id === shown ? " selected" : ""}`;
+      a.href = serverUrl(s.id);
+      a.onclick = (e) => { e.preventDefault(); select(s.id); };
+      a.innerHTML = `<span class="dot"></span><span class="server-item-label"><span class="server-item-name"></span><span class="server-item-sub"></span></span>`;
+      a.firstChild.className = doc?.getElementById("status-pill")?.className.replace("status-pill", "dot") ?? (elsewhere.has(s.id) ? "dot running" : "dot");
+      a.querySelector(".server-item-name").textContent = label(s);
+      a.querySelector(".server-item-sub").textContent = state && open.has(s.id) ? state : elsewhere.has(s.id) ? "Open in another tab" : "Java 26.3";
+      li.append(a);
+      return li;
+    });
+    if (list.length < MAX_SERVERS) {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.className = "nav-item new-server";
+      b.textContent = "+ New server";
+      b.onclick = () => newServer(select);
+      li.append(b);
+      items.push(li);
+    }
+    $("server-list").replaceChildren(...items);
+    const title = open.get(shown)?.contentDocument?.title;
+    if (title) document.title = title;
+  }
+  addEventListener("message", (e) => {
+    if (e.origin !== location.origin || !e.data?.netmc) return;
+    if (e.data.netmc === "select") select(e.data.id);
+    else if (e.data.netmc === "new") newServer(select);
+    else if (e.data.netmc === "deleted") {
+      open.get(e.data.id)?.remove();
+      open.delete(e.data.id);
+      select(loadServers()[0].id);
+    }
+  });
+  addEventListener("storage", (e) => e.key === SERVERS_KEY && render());
+  // Servers whose lock is held but not by a frame of this tab: open in another tab.
+  const elsewhere = new Set();
+  setInterval(async () => {
+    const held = new Set(((await navigator.locks?.query())?.held ?? []).map((l) => l.name));
+    elsewhere.clear();
+    for (const s of loadServers()) if (held.has(lockName(s.id)) && !open.has(s.id)) elsewhere.add(s.id);
+  }, 3000);
+  setInterval(render, 1000);
+  // A plain visit opens a server that is not running in another tab, if there is one.
+  (async () => {
+    const held = new Set(((await navigator.locks?.query())?.held ?? []).map((l) => l.name));
+    const list = loadServers();
+    const asked = params.get("server");
+    select(asked && list.some((s) => s.id === asked) ? asked : (list.find((s) => !held.has(lockName(s.id))) ?? list[0]).id);
+  })();
 }

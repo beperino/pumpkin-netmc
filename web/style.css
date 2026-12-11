@@ -92,6 +92,10 @@ button.nav-item { width: 100%; background: transparent; border: 0; border-radius
 .rename-error:empty { display: none; }
 .setting.danger { max-width: 720px; border-bottom: 0; margin-top: 18px; }
 .setting.danger button { color: var(--error-text); }
+body.embedded .sidebar { display: none; }
+.frames { flex: 1; min-width: 0; height: 100vh; display: flex; }
+.frames iframe { flex: 1; width: 100%; height: 100%; border: 0; }
+.frames iframe[hidden] { display: none; }
 .sidebar-bottom { margin-top: auto; padding-top: 6px; border-top: 1px solid var(--line); display: grid; }
 
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex: none; }
