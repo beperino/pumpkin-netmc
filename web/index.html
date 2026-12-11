@@ -15,7 +15,7 @@
   <ul class="server-list">
     <li class="server-item selected">
       <span class="dot" id="side-dot"></span>
-      <span class="server-item-label"><span class="server-item-name">Browser server</span><span class="server-item-sub">Pumpkin · this tab</span></span>
+      <span class="server-item-label"><span class="server-item-name">Browser server</span><span class="server-item-sub">Java 26.3 · this tab</span></span>
     </li>
   </ul>
   <div class="sidebar-bottom">
@@ -28,10 +28,15 @@
   <header class="server-head">
     <div class="title-block">
       <h1>Browser server</h1>
-      <div class="muted">Runs in this browser tab. Keep the tab open while people play.</div>
+      <div class="muted">Runs in this browser tab. Keep the tab open while people play<span class="phone-only">, with the screen on</span>.</div>
     </div>
     <div class="actions"><button class="primary" id="stop" disabled>Stop</button></div>
   </header>
+
+  <div class="banner" id="paused-banner" role="alert" hidden>
+    <span id="paused-text"></span>
+    <button class="small ghost" id="paused-close">OK</button>
+  </div>
 
   <div class="banner" id="restart-banner" hidden>
     <span>Settings saved. They apply after a restart.</span>

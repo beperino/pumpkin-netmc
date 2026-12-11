@@ -84,6 +84,22 @@ const configText = (root) => {
   const f = root.entries.get(CONFIG);
   return f ? new TextDecoder().decode(f.data.subarray(0, f.size)) : "";
 };
+function writeConfig(root, text) {
+  let f = root.entries.get(CONFIG);
+  if (!f) root.entries.set(CONFIG, (f = newFile()));
+  f.data = new TextEncoder().encode(text);
+  f.size = f.data.length;
+  f.mtime = BigInt(Date.now()) * 1_000_000n;
+  f.dirty = true;
+}
+/** Worlds made before the NetMC branding still show Pumpkin's description; a changed one is kept. */
+function rebrand(root) {
+  let text = configText(root), changed = false;
+  for (const section of ["networking.java", "networking.bedrock"]) {
+    if (tomlGet(text, section, "motd") === "A blazingly fast Pumpkin server!") text = tomlSet(text, section, "motd", "A NetMC browser server"), changed = true;
+  }
+  if (changed) writeConfig(root, text);
+}
 /** Builds the settings form from the config file in the tab's file system; saving goes through `persist`. */
 /** For the website's server list: Pumpkin speaks MC_VERSION (pumpkin-world CURRENT_MC_VERSION),
  *  the whitelist setting, and how many players ever joined (one .dat each in world/players/data). */
@@ -129,12 +145,7 @@ function setupSettings(root, persist) {
       const input = $(`set-${s.key}`);
       out = tomlSet(out, s.section, s.key, s.type === "bool" ? input.checked : s.type === "number" ? Math.round(input.valueAsNumber) : input.value);
     }
-    let f = root.entries.get(CONFIG);
-    if (!f) root.entries.set(CONFIG, (f = newFile()));
-    f.data = new TextEncoder().encode(out);
-    f.size = f.data.length;
-    f.mtime = BigInt(Date.now()) * 1_000_000n;
-    f.dirty = true;
+    writeConfig(root, out);
     $("settings-save").disabled = true;
     await persist();
     $("restart-banner").hidden = false;
@@ -154,6 +165,7 @@ async function main() {
   status("Loading world…");
   const store = await openStore("netmc-server");
   const root = await load(store);
+  rebrand(root);
 
   const hub = new Hub({
     module, bytes, root,
@@ -212,6 +224,7 @@ async function main() {
     $("line").value = "";
   };
   addEventListener("beforeunload", (e) => { if (!stopped) e.preventDefault(); });
+  watchBackground({ hub, save, running: () => !stopped });
 
   if (bridge) status("Running", "running"); else status("Starting…");
   const started = Date.now();
@@ -270,3 +283,37 @@ function connectTunnel(hub) {
 }
 
 main().catch((err) => { status("Failed", "bad"); log(`[page] ${err?.stack ?? err}\n`); });
+
+/** Phones pause a tab that is in the background or has its screen off, and the server with it.
+ *  Keeps the screen on while the server runs, saves when the tab is hidden, and afterwards says
+ *  how long it was paused. */
+function watchBackground({ hub, save, running }) {
+  let lock = null, hiddenAt = 0;
+  const keepAwake = async () => {
+    if (!running() || document.visibilityState !== "visible" || lock || !navigator.wakeLock) return;
+    try {
+      lock = await navigator.wakeLock.request("screen");
+      lock.addEventListener("release", () => (lock = null));
+    } catch {} // not allowed (battery saver, iframe): the warning below still helps
+  };
+  const hidden = () => {
+    if (!running() || hiddenAt) return;
+    hiddenAt = Date.now();
+    hub.writeStdin("save-all\n");
+    save();
+    setTimeout(save, 2000); // the save-all writes land a moment later, if the tab still runs
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") return hidden();
+    const away = hiddenAt ? Date.now() - hiddenAt : 0;
+    hiddenAt = 0;
+    keepAwake();
+    if (running() && away > 10_000) {
+      $("paused-text").textContent = `This tab was in the background for ${away < 60_000 ? `${Math.round(away / 1000)} seconds` : uptime(away)}. Phones and some browsers pause background tabs, so players may have been disconnected. Keep this tab open with the screen on.`;
+      $("paused-banner").hidden = false;
+    }
+  });
+  addEventListener("pagehide", hidden);
+  $("paused-close").onclick = () => ($("paused-banner").hidden = true);
+  keepAwake();
+}
