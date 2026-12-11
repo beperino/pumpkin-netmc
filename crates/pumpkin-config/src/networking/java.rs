@@ -60,7 +60,8 @@ impl Default for JavaConfig {
         let address = "0.0.0.0:25565"
             .parse()
             .unwrap_or_else(|_| std::net::SocketAddr::from(([0, 0, 0, 0], 25565)));
-        let view_distance = NonZero::new(16).unwrap_or(NonZero::<u8>::MIN);
+        // NetMC: vanilla's 10 (Pumpkin uses 16); less to send through the proxy and to build in a browser.
+        let view_distance = NonZero::new(10).unwrap_or(NonZero::<u8>::MIN);
         let simulation_distance = NonZero::new(16).unwrap_or(NonZero::<u8>::MIN);
         Self {
             enabled: true,

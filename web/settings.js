@@ -10,7 +10,7 @@ const JAVA = "networking.java", BASIC = "";
 export const SETTINGS = [
   { section: JAVA, key: "motd", label: "Server list text", hint: "The text under the name in Minecraft's server list.", type: "text", def: "A NetMC browser server" },
   { section: JAVA, key: "max_players", label: "Max players", type: "number", min: 1, max: 1000, def: 1000 },
-  { section: JAVA, key: "view_distance", label: "View distance", hint: "In chunks. Lower is lighter on this PC.", type: "number", min: 2, max: 32, def: 16 },
+  { section: JAVA, key: "view_distance", label: "View distance", hint: "In chunks. Lower is lighter on this PC.", type: "number", min: 2, max: 32, def: 10 },
   { section: JAVA, key: "simulation_distance", label: "Simulation distance", hint: "How far from players mobs and crops keep moving.", type: "number", min: 2, max: 32, def: 16 },
   { section: BASIC, key: "default_gamemode", label: "Game mode", hint: "For players joining for the first time.", type: "select", options: ["Survival", "Creative", "Adventure", "Spectator"], def: "Survival" },
   { section: BASIC, key: "force_gamemode", label: "Force game mode", hint: "Put every player in this game mode when they join.", type: "bool", def: false },

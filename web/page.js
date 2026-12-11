@@ -98,6 +98,13 @@ function rebrand(root) {
   for (const section of ["networking.java", "networking.bedrock"]) {
     if (tomlGet(text, section, "motd") === "A blazingly fast Pumpkin server!") text = tomlSet(text, section, "motd", "A NetMC browser server"), changed = true;
   }
+  // Once per browser: the old default view distance 16 becomes the new default 10.
+  try {
+    if (!localStorage.getItem("netmc-view-distance-10")) {
+      if (tomlGet(text, "networking.java", "view_distance") === 16) text = tomlSet(text, "networking.java", "view_distance", 10), changed = true;
+      localStorage.setItem("netmc-view-distance-10", "1");
+    }
+  } catch {}
   if (changed) writeConfig(root, text);
 }
 /** Builds the settings form from the config file in the tab's file system; saving goes through `persist`. */
