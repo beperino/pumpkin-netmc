@@ -429,6 +429,8 @@ impl Server {
             });
         }
 
+        // NetMC web: the browser build has no HTTP, so it cannot fetch the Bedrock sign-in keys.
+        #[cfg(not(target_os = "wasi"))]
         if server.advanced_config.networking.bedrock.online_mode
             && server
                 .advanced_config
