@@ -5,7 +5,7 @@
 // 2 = bytes, 3 = closed. Both sides send 2 and 3.
 import { Hub, newFile } from "./wasi-hub.js";
 import { openStore, load, flush } from "./opfs.js";
-import { startAgent, identity, browserNames } from "./netmc-agent.js";
+import { startAgent, identity, browserNames, fetchToken } from "./netmc-agent.js";
 import { SETTINGS, tomlGet, tomlSet, tomlDelete, toSection, toAmpersand } from "./settings.js";
 import { setupFiles } from "./files.js";
 
@@ -27,10 +27,24 @@ function kept(key, value) {
     else localStorage.setItem(key, JSON.stringify(value));
   } catch { return null; }
 }
-let servers = kept(SERVERS_KEY);
-if (!Array.isArray(servers) || !servers.length) servers = [{ id: "main" }];
+/** The list as stored now: other tabs of this browser change it too. */
+function loadServers() {
+  const list = kept(SERVERS_KEY);
+  return Array.isArray(list) && list.length ? list : [{ id: "main" }];
+}
+let servers = loadServers();
 const current = servers.find((s) => s.id === params.get("server")) ?? servers[0];
-const saveServers = () => kept(SERVERS_KEY, servers);
+/** Re-reads the list, keeping this tab's server as this tab knows it. */
+function refreshServers() {
+  const list = loadServers();
+  if (!list.some((s) => s.id === current.id)) list.unshift(current);
+  servers = list.map((s) => (s.id === current.id ? current : s));
+}
+/** Stores this tab's server into the current list (never the whole list as this tab saw it). */
+function saveServers() {
+  refreshServers();
+  kept(SERVERS_KEY, servers);
+}
 const storeName = (s) => (s.id === "main" ? "netmc-server" : `netmc-server-${s.id}`);
 const label = (s) => (s.host ? s.host.split(".")[0] : "New server");
 /** This page for server `id`, keeping the other parameters (?bridge, ?api, …). */
@@ -245,8 +259,43 @@ function uptime(ms) {
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
 }
 
+/** Servers running in other tabs of this browser (their tab holds the server's lock). */
+const busy = new Set();
+const lockName = (id) => `netmc-server-${id}`;
+async function watchOtherTabs() {
+  const held = new Set(((await navigator.locks?.query())?.held ?? []).map((l) => l.name));
+  const now = servers.filter((s) => s !== current && held.has(lockName(s.id))).map((s) => s.id);
+  if (now.length !== busy.size || now.some((id) => !busy.has(id))) {
+    busy.clear();
+    now.forEach((id) => busy.add(id));
+    renderServers();
+  }
+}
+
 async function main() {
   if (!crossOriginIsolated) throw new Error("this page needs cross-origin isolation (COOP/COEP headers) for shared memory");
+  renderServers();
+  addEventListener("storage", (e) => e.key === SERVERS_KEY && renderServers());
+  setInterval(watchOtherTabs, 3000);
+  watchOtherTabs();
+  // One tab per server: two would write the same world and take the address from each other.
+  if (navigator.locks) {
+    const mine = await new Promise((ok) => navigator.locks.request(lockName(current.id), { ifAvailable: true }, (lock) => {
+      ok(Boolean(lock));
+      return lock ? new Promise(() => {}) : undefined; // held until this tab closes or reloads
+    }));
+    if (!mine && !params.has("server")) {
+      // A plain new tab: open a server that is not running elsewhere, if there is one.
+      const held = new Set(((await navigator.locks.query()).held ?? []).map((l) => l.name));
+      const free = servers.find((s) => !held.has(lockName(s.id)));
+      if (free) return location.replace(serverUrl(free.id));
+    }
+    if (!mine) {
+      status("Open in another tab", "bad");
+      log("[page] This server is already running in another tab of this browser. Use that tab, or close it and reload this one.\n");
+      return;
+    }
+  }
   status("Downloading server…");
   const bytes = await (await fetch(wasmUrl)).arrayBuffer();
   const module = await WebAssembly.compile(bytes);
@@ -288,8 +337,9 @@ async function main() {
   else {
     startAgent({
       hub, tunnelUrl, api, publicDomain, log,
-      known: servers.map((s) => s.host).filter(Boolean),
+      known: loadServers().map((s) => s.host).filter(Boolean),
       pickHost: (hosts) => {
+        refreshServers(); // another tab may have taken an address meanwhile
         const others = new Set(servers.filter((s) => s !== current).map((s) => s.host));
         if (!hosts.includes(current.host)) current.host = hosts.find((h) => !others.has(h)) ?? hosts[0];
         saveServers();
@@ -429,6 +479,7 @@ function watchBackground({ hub, save, running }) {
 
 /** Sidebar (and the phone's server menu): this browser's servers and "New server". */
 function renderServers() {
+  refreshServers();
   const items = servers.map((s) => {
     const li = document.createElement("li");
     const a = document.createElement("a");
@@ -437,7 +488,8 @@ function renderServers() {
     a.innerHTML = `<span class="dot"></span><span class="server-item-label"><span class="server-item-name"></span><span class="server-item-sub"></span></span>`;
     if (s === current) a.firstChild.id = "side-dot", a.firstChild.className = $("status-pill")?.className.replace("status-pill", "dot") ?? "dot";
     a.querySelector(".server-item-name").textContent = label(s);
-    a.querySelector(".server-item-sub").textContent = s === current ? "Java 26.3 · this tab" : "Java 26.3";
+    a.querySelector(".server-item-sub").textContent = s === current ? "Java 26.3 · this tab" : busy.has(s.id) ? "Open in another tab" : "Java 26.3";
+    if (s !== current && busy.has(s.id)) a.firstChild.className = "dot running";
     li.append(a);
     return li;
   });
@@ -459,13 +511,17 @@ function renderServers() {
   menu.onchange = () => (menu.value ? (location.search = serverUrl(menu.value)) : newServer());
 }
 
-/** Gets one more address from the license server and opens a new server with it. */
+/** Opens a new server with an address of this browser that no server uses, or one more. */
 async function newServer() {
   try {
     const id = crypto.randomUUID().slice(0, 8);
-    const host = bridge ? undefined : (await browserNames(api, await identity(), { op: "add" })).name;
-    servers.push({ id, host });
-    saveServers();
+    let host;
+    if (!bridge) {
+      const me = await identity();
+      const used = loadServers().map((s) => s.host).filter(Boolean);
+      host = (await fetchToken(api, me, used)).hosts.find((h) => !used.includes(h)) ?? (await browserNames(api, me, { op: "add" })).name;
+    }
+    kept(SERVERS_KEY, [...loadServers(), { id, host }]);
     location.search = serverUrl(id);
   } catch (err) {
     alert(`Could not make a new server: ${err.message ?? err}`);
@@ -516,9 +572,9 @@ function setupDelete(isStopped) {
       await (await navigator.storage.getDirectory()).removeEntry(storeName(current), { recursive: true }).catch(() => {});
       kept(`netmc-info-${current.id}`, null);
       kept(PROXY_KEY, null);
-      servers = servers.filter((s) => s !== current);
+      servers = loadServers().filter((s) => s.id !== current.id);
       if (!servers.length) servers = [{ id: crypto.randomUUID().slice(0, 8) }];
-      saveServers();
+      kept(SERVERS_KEY, servers);
       location.search = serverUrl(servers[0].id);
     } catch (err) {
       alert(`Could not delete the server: ${err.message ?? err}`);
