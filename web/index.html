@@ -9,9 +9,7 @@
 </head>
 <body>
 <aside class="sidebar">
-  <div class="brand">
-    <img class="wordmark for-dark" src="img/netmc-wordmark.png" alt="NetMC"><img class="wordmark for-light" src="img/netmc-wordmark-ink.png" alt="NetMC">
-  </div>
+  <a class="brand" href="/" aria-label="NetMC home"><img class="wordmark" src="img/netmc-wordmark.png" alt="NetMC"></a>
   <ul class="server-list" id="server-list">
     <li class="server-item selected">
       <span class="dot" id="side-dot"></span>
@@ -19,19 +17,16 @@
     </li>
   </ul>
   <div class="sidebar-bottom">
-    <a class="nav-item" href="https://netmc.org/" target="_blank" rel="noopener">Get the NetMC app</a>
-    <a class="nav-item" href="https://github.com/beperino/pumpkin-netmc" target="_blank" rel="noopener" title="This server is a fork of Pumpkin, under the GNU GPL v3">Source code (GPL-3.0)</a>
+    <a class="nav-item" href="https://github.com/beperino/pumpkin-netmc" target="_blank" rel="noopener" title="This server is a fork of Pumpkin, under the GNU GPL v3">Source code</a>
   </div>
 </aside>
 
 <main>
   <header class="server-head">
-    <div class="title-block">
-      <h1>Browser server</h1>
-      <select id="server-switch" class="server-switch" aria-label="Server"></select>
-      <div class="muted">Runs in this browser tab. Keep the tab open while people play<span class="phone-only">, with the screen on</span>.</div>
-    </div>
-    <div class="actions"><button class="primary" id="stop" disabled>Stop</button></div>
+    <h1 class="sr-only">Browser server</h1>
+    <a class="brand phone-brand" href="/" aria-label="NetMC home"><img class="wordmark" src="img/netmc-wordmark.png" alt="NetMC"></a>
+    <select id="server-switch" class="server-switch" aria-label="Server"></select>
+    <button id="stop" disabled>Stop</button>
   </header>
 
   <div class="banner" id="paused-banner" role="alert" hidden>
@@ -44,25 +39,13 @@
     <button class="primary small" id="restart">Restart now</button>
   </div>
 
-  <nav class="tabs" role="tablist">
-    <button class="active" data-tab="overview" role="tab" aria-selected="true">Overview</button>
-    <button data-tab="settings" role="tab" aria-selected="false">Settings</button>
-    <button data-tab="files" role="tab" aria-selected="false">Files</button>
-  </nav>
-
-  <div class="tab-panel overview" id="tab-overview">
-  <section class="card ov-status">
-    <div class="status-pill starting" id="status-pill"><span class="dot"></span><span id="status">Loading…</span></div>
-    <div class="stat"><span>Players</span><b id="stat-players">—</b></div>
-    <div class="stat"><span>Memory</span><b id="stat-mem">—</b></div>
-    <div class="stat"><span>Uptime</span><b id="stat-uptime">—</b></div>
-  </section>
-
-  <section class="card share">
+  <section class="hero share">
+    <div class="status-line">
+      <span class="status-pill starting" id="status-pill"><span class="dot"></span><span id="status">Loading…</span></span>
+      <span class="players"><b id="stat-players">0</b> players</span>
+    </div>
     <div class="address-row">
-      <span class="dot" id="share-dot"></span>
       <span class="address none" id="address">No address yet</span>
-      <button class="small ghost" id="rename" hidden>Change</button>
       <button class="ghost addr-copy" id="copy" title="Copy the address" aria-label="Copy the address" hidden><svg class="icon" viewBox="0 0 16 16"><path d="M5.5 5.5h7v7h-7zM10.5 5.5V3.5h-7v7h2"/></svg></button>
     </div>
     <form class="rename-form" id="rename-form" hidden>
@@ -70,26 +53,33 @@
       <button class="small primary" id="rename-save">Save</button><button type="button" class="small ghost" id="rename-cancel">Cancel</button>
       <span class="rename-error" id="rename-error" role="alert"></span>
     </form>
-    <div class="muted">Players join with this address in Minecraft: Java Edition.</div>
-    <label class="proxy-row"><span class="muted">Proxy</span>
-      <select id="proxy" aria-label="Proxy players join through">
-        <option value="ch-1">Switzerland</option>
-        <option value="de-1">Germany (Nuremberg)</option>
-      </select>
-    </label>
+    <div class="hero-meta">
+      <span>Minecraft: Java Edition</span>
+      <label class="proxy-row">via
+        <select id="proxy" aria-label="Proxy players join through">
+          <option value="ch-1">Switzerland</option>
+          <option value="de-1">Germany</option>
+        </select>
+      </label>
+      <button class="link" id="rename" hidden>Change address</button>
+    </div>
+    <p class="hint">Runs and saves in this tab. Keep it open while people play<span class="phone-only">, with the screen on</span>.</p>
   </section>
 
-  <section class="card world">
-    <span class="label-mono">World</span>
-    <span>Saved in this browser, not on NetMC.</span>
-    <span class="muted" id="saved"></span>
-  </section>
+  <nav class="tabs" role="tablist">
+    <button class="active" data-tab="overview" role="tab" aria-selected="true">Console</button>
+    <button data-tab="settings" role="tab" aria-selected="false">Settings</button>
+    <button data-tab="files" role="tab" aria-selected="false">Files</button>
+  </nav>
 
-  <section class="card ov-console">
-    <div class="ov-console-head"><h3>Console</h3><button class="small ghost" id="clear" title="Clear the console">Clear console</button></div>
-    <div id="log" class="console-log" aria-live="polite"></div>
-    <form id="cmd" class="console-form"><input id="line" autocomplete="off" spellcheck="false" placeholder="Type a command, e.g. op YourName" aria-label="Server command"></form>
-  </section>
+  <div class="tab-panel overview" id="tab-overview">
+    <section class="ov-console">
+      <div id="log" class="console-log" aria-live="polite"></div>
+      <div class="console-bar">
+        <form id="cmd" class="console-form"><input id="line" autocomplete="off" spellcheck="false" placeholder="Type a command, e.g. op YourName" aria-label="Server command"></form>
+        <button type="button" class="small ghost" id="clear" title="Clear the console">Clear</button>
+      </div>
+    </section>
   </div>
 
   <div class="tab-panel" id="tab-settings" hidden>

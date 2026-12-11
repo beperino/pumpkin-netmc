@@ -102,11 +102,10 @@ function status(text, kind = "starting") {
   $("status-pill").className = `status-pill ${kind}`;
   $("side-dot").className = `dot ${kind}`;
 }
-function showAddress(address, online) {
+function showAddress(address) {
   $("address").textContent = address || "No address yet";
   $("address").classList.toggle("none", !address);
   $("copy").hidden = !address;
-  $("share-dot").className = `dot ${online ? "running" : ""}`;
 }
 $("copy").onclick = () => navigator.clipboard.writeText($("address").textContent).then(() => ($("copy").title = "Copied"));
 $("clear").onclick = () => logEl.replaceChildren();
@@ -257,7 +256,6 @@ function setupIcon(root, persist, hub) {
   };
   show();
 }
-const clock = (t) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 function uptime(ms) {
   const m = Math.floor(ms / 60_000);
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
@@ -326,7 +324,6 @@ async function main() {
   let saving = Promise.resolve();
   const save = () => (saving = saving
     .then(() => flush(hub, store))
-    .then(() => ($("saved").textContent = `Last saved ${clock(Date.now())}`))
     .catch((err) => log(`[page] saving failed: ${err}\n`)));
   const saver = setInterval(save, SAVE_EVERY_MS);
 
@@ -359,7 +356,7 @@ async function main() {
       },
       onState: (s) => {
         address = s.address ?? address;
-        showAddress(address, s.status === "online" && !stopped);
+        showAddress(address);
         if (!stopped) status({ online: "Online", connecting: "Connecting…", offline: "Offline, retrying…" }[s.status], s.status === "online" ? "running" : "starting");
       },
     });
@@ -388,11 +385,8 @@ async function main() {
   watchBackground({ hub, save, running: () => !stopped });
 
   if (bridge) status("Running", "running"); else status("Starting…");
-  const started = Date.now();
   const stats = () => {
     $("stat-players").textContent = players.size;
-    $("stat-mem").textContent = `${Math.round(hub.memory.buffer.byteLength / 2 ** 20)} MB`;
-    $("stat-uptime").textContent = uptime(Date.now() - started);
   };
   stats();
   const statTimer = setInterval(stats, 2000);
@@ -403,7 +397,7 @@ async function main() {
   if (partial) log("\n");
   players.clear();
   stats();
-  showAddress(address, false);
+  showAddress(address);
   status("Saving…");
   await save();
   files.render();
@@ -412,6 +406,7 @@ async function main() {
   // The wasm instance can't be started twice; a fresh page load starts the server again.
   if (restarting) return location.reload();
   $("stop").textContent = "Start";
+  $("stop").classList.add("primary");
   $("stop").disabled = false;
   $("stop").onclick = () => location.reload();
 }
@@ -508,7 +503,7 @@ function renderServers() {
     items.push(li);
   }
   $("server-list").replaceChildren(...items);
-  document.querySelector(".title-block h1").textContent = label(current);
+  document.querySelector(".server-head h1").textContent = label(current);
   document.title = `${label(current)} · NetMC Browser Server`;
   const menu = $("server-switch");
   menu.replaceChildren(...servers.map((s) => new Option(label(s), s.id, false, s === current)));
