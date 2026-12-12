@@ -333,7 +333,9 @@ export function startAgent({ hub, tunnelUrl, api, publicDomain, log, onState, in
       if (type === C.HELLO_OK) {
         sendCtl(controlFrame(C.REGISTER, u16(1), u32(ROUTE_ID), u8(0), shortBytes(enc.encode(host))));
       } else if (type === C.HELLO_ERR) {
-        throw new Error(`proxy refused the tunnel: ${HELLO_ERRORS[r[0]] ?? r[0]}`);
+        // OVERLOADED carries the real reason ("too many tunnels for this account").
+        const why = r[0] === 7 && r.length > 1 ? new TextDecoder().decode(r.subarray(2, 2 + r[1])) : "";
+        throw new Error(`proxy refused the tunnel: ${why || (HELLO_ERRORS[r[0]] ?? r[0])}`);
       } else if (type === C.REGISTER_OK) {
         retry = 1000;
         onState({ status: "online", address: shown });
