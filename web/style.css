@@ -109,6 +109,8 @@ main > * { width: 100%; max-width: 920px; margin-left: auto; margin-right: auto;
 .proxy-row { display: inline-flex; align-items: center; gap: 6px; }
 .proxy-row select { height: 28px; font-size: 13px; }
 .hint { margin: 4px 0 0; color: var(--faint); font-size: 12.5px; }
+.hint a { color: var(--muted); text-underline-offset: 3px; text-decoration-color: var(--faint); }
+.hint a:hover { color: var(--text); }
 .rename-form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .rename-form input { height: var(--control); padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); font: 500 15px var(--mono); width: min(240px, 60vw); }
 .rename-form input:focus { outline: none; border-color: var(--accent); }
