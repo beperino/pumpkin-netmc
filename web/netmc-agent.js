@@ -229,6 +229,66 @@ function dataOpenLength(b) {
   return b.length >= total ? total : 0;
 }
 
+// ---- direct connections (WebRTC, for the NetMC Direct mod) --------------------------------
+
+/** After a NUL in the handshake's hostname, like Forge's markers, so the proxy still routes it. */
+const DIRECT_MARKER = enc.encode("\0netmc-rtc");
+const STUN = "stun:stun.l.google.com:19302";
+/** Largest data channel message every WebRTC stack accepts in one piece. */
+const CHUNK = 16 * 1024;
+
+const varint = (v) => { const b = []; do { let x = v & 127; v >>>= 7; if (v) x |= 128; b.push(x); } while (v); return b; };
+
+/** The Minecraft frame (varint length + body) at `at`: where its body starts and ends, or null if incomplete. */
+function frame(b, at) {
+  let len = 0, i = at;
+  for (let shift = 0; ; shift += 7) {
+    if (i >= b.length) return null;
+    if (shift > 28) throw new Error("bad frame length");
+    const x = b[i++];
+    len |= (x & 127) << shift;
+    if (!(x & 128)) break;
+  }
+  return i + len <= b.length ? { start: i, end: i + len } : null;
+}
+
+function hasMarker(b) {
+  outer: for (let i = 0; i + DIRECT_MARKER.length <= b.length; i++) {
+    for (let j = 0; j < DIRECT_MARKER.length; j++) if (b[i + j] !== DIRECT_MARKER[j]) continue outer;
+    return true;
+  }
+  return false;
+}
+
+/** Answers a player's offer; their game then talks to this tab's server over the data channel. */
+async function answerDirect(hub, offerJson, log) {
+  const pc = new RTCPeerConnection({ iceServers: [{ urls: STUN }] });
+  pc.ondatachannel = ({ channel }) => {
+    channel.binaryType = "arraybuffer";
+    const start = () => {
+      log("[netmc] a player connected directly (WebRTC)\n");
+      const conn = hub.connect((b) => {
+        if (channel.readyState !== "open") return;
+        for (let i = 0; i < b.length; i += CHUNK) channel.send(b.slice(i, i + CHUNK));
+      }, () => { channel.close(); pc.close(); });
+      channel.onmessage = (e) => conn.push(new Uint8Array(e.data));
+      channel.onclose = () => { conn.end(); pc.close(); };
+    };
+    if (channel.readyState === "open") start(); else channel.onopen = start;
+  };
+  // No direct path within 20 s: give up (the game falls back to the proxy on its side).
+  setTimeout(() => { if (pc.connectionState !== "connected") pc.close(); }, 20_000);
+  await pc.setRemoteDescription(JSON.parse(offerJson));
+  await pc.setLocalDescription(await pc.createAnswer());
+  // All candidates in one answer: signalling is a single request and reply.
+  await new Promise((resolve) => {
+    if (pc.iceGatheringState === "complete") return resolve();
+    pc.onicegatheringstatechange = () => pc.iceGatheringState === "complete" && resolve();
+    setTimeout(resolve, 3000);
+  });
+  return JSON.stringify(pc.localDescription);
+}
+
 // ---- the agent -----------------------------------------------------------------------------
 
 /**
@@ -294,15 +354,32 @@ export function startAgent({ hub, tunnelUrl, api, publicDomain, log, onState, in
     };
 
     const onPlayerStream = (s) => {
-      let head = new Uint8Array(0), conn = null;
+      let head = new Uint8Array(0), conn = null, signalling = false;
       s.onData = (bytes) => {
         if (conn) return conn.push(bytes);
+        if (signalling) return;
         const joined = new Uint8Array(head.length + bytes.length);
         joined.set(head);
         joined.set(bytes, head.length);
         head = joined;
         const n = dataOpenLength(head);
         if (!n) return;
+        // The player's handshake decides: the NetMC Direct mod's offer, or a normal player.
+        const first = frame(head, n);
+        if (!first) return;
+        if (hasMarker(head.subarray(n, first.end))) {
+          const offer = frame(head, first.end);
+          if (!offer) return;
+          signalling = true;
+          const reply = (text) => {
+            const body = enc.encode(text);
+            mux.write(s, new Uint8Array([0, ...varint(body.length), ...body]));
+            mux.finish(s);
+          };
+          answerDirect(hub, new TextDecoder().decode(head.subarray(offer.start, offer.end)), log)
+            .then(reply, (e) => { log(`[netmc] direct connection failed: ${e.message ?? e}\n`); reply(""); });
+          return;
+        }
         // Status byte first (AcceptStatus::Ok), then whatever the server sends.
         mux.write(s, new Uint8Array([0]));
         conn = hub.connect((b) => mux.write(s, b.slice()), () => mux.finish(s));
