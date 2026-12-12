@@ -129,7 +129,7 @@ export function setupFiles({ hub, canChange, persist }) {
       tr.cells[0].append(open);
       const actions = document.createElement("td");
       actions.className = "file-actions";
-      const dl = Object.assign(document.createElement("button"), { className: "small ghost", textContent: node.kind === "dir" ? "Download .zip" : "Download" });
+      const dl = Object.assign(document.createElement("button"), { className: "small ghost", textContent: "Download", title: node.kind === "dir" ? "Download as .zip" : "" });
       dl.onclick = () => (node.kind === "dir" ? save(`${name}.zip`, zip(collect(node, `${name}/`, []))) : save(name, new Blob([bytesOf(node)])));
       const del = Object.assign(document.createElement("button"), { className: "small ghost danger", textContent: "Delete", disabled: locked });
       del.onclick = async () => {
