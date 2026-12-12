@@ -7,7 +7,7 @@
 :root {
   --sans: "Inter", -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
-  --radius: 8px;
+  --radius: 4px;
   --control: 34px;
   --bg: #010102; --raised: #0c0d0f; --hover: rgba(255, 255, 255, .05); --selected: rgba(255, 255, 255, .07);
   --line: #1b1c20; --border: #2c2d32; --border-strong: #44454c;
@@ -109,10 +109,10 @@ main > * { width: 100%; max-width: 920px; margin-left: auto; margin-right: auto;
 .proxy-row { display: inline-flex; align-items: center; gap: 6px; }
 .proxy-row select { height: 28px; font-size: 13px; }
 .hint { margin: 4px 0 0; color: var(--faint); font-size: 12.5px; }
-.direct-tip { display: flex; align-items: center; gap: 12px; max-width: 640px; margin-top: 20px; padding: 12px 16px 12px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); color: var(--muted); font-size: 13px; line-height: 1.45; text-decoration: none; transition: border-color .15s, background-color .15s; }
+.direct-tip { display: flex; align-items: center; gap: 12px; max-width: 640px; margin-top: 20px; padding: 12px 16px 12px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--raised); color: var(--muted); font-size: 13px; line-height: 1.45; text-decoration: none; transition: border-color .15s, background-color .15s; }
 .direct-tip:hover { border-color: var(--border); background: var(--hover); }
 .direct-tip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.direct-tip img { flex: none; border-radius: 8px; }
+.direct-tip img { flex: none; border-radius: 4px; }
 .direct-tip b { display: block; color: var(--text); font-weight: 500; }
 .direct-tip-go { flex: none; margin-left: auto; color: var(--accent); font-weight: 500; white-space: nowrap; }
 .rename-form { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -132,7 +132,7 @@ main > * { width: 100%; max-width: 920px; margin-left: auto; margin-right: auto;
 .overview { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 
 /* console */
-.ov-console { flex: 1; display: flex; flex-direction: column; min-height: 300px; border: 1px solid var(--line); border-radius: 12px; background: var(--console); overflow: hidden; }
+.ov-console { flex: 1; display: flex; flex-direction: column; min-height: 300px; border: 1px solid var(--line); border-radius: 6px; background: var(--console); overflow: hidden; }
 .console-log { flex: 1; min-height: 200px; height: 0; overflow: auto; padding: 14px 16px; font: 12.5px/1.7 var(--mono); color: #c3c7cf; }
 .console-bar { display: flex; align-items: center; gap: 6px; padding-right: 8px; border-top: 1px solid var(--line); }
 .console-form { flex: 1; min-width: 0; }
@@ -158,7 +158,7 @@ main > * { width: 100%; max-width: 920px; margin-left: auto; margin-right: auto;
 .setting.danger { max-width: 720px; border-bottom: 0; margin-top: 24px; }
 .setting.danger button { color: var(--error); }
 .icon-pick { display: flex; align-items: center; gap: 8px; flex: none; }
-.icon-pick img { width: 64px; height: 64px; image-rendering: pixelated; border: 1px solid var(--border); border-radius: 6px; }
+.icon-pick img { width: 64px; height: 64px; image-rendering: pixelated; border: 1px solid var(--border); border-radius: 4px; }
 .settings-foot { display: flex; align-items: center; gap: 16px; padding: 18px 0; flex-wrap: wrap; }
 
 /* files */
@@ -175,7 +175,7 @@ main > * { width: 100%; max-width: 920px; margin-left: auto; margin-right: auto;
 .file-name { height: auto; padding: 5px 0; border: 0; color: var(--text); font: 500 13px var(--mono); text-align: left; overflow-wrap: anywhere; }
 .file-name:hover { background: transparent; text-decoration: underline; }
 .file-actions { text-align: right; }
-.editor { position: fixed; inset: 24px clamp(16px, 8vw, 120px); z-index: 10; display: flex; flex-direction: column; background: var(--raised); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 24px 64px rgba(0, 0, 0, .6); overflow: hidden; }
+.editor { position: fixed; inset: 24px clamp(16px, 8vw, 120px); z-index: 10; display: flex; flex-direction: column; background: var(--raised); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 24px 64px rgba(0, 0, 0, .6); overflow: hidden; }
 .editor-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .editor textarea { flex: 1; resize: none; border: 0; padding: 14px 16px; background: var(--console); color: #c3c7cf; font: 12.5px/1.6 var(--mono); }
 .editor textarea:focus { outline: none; }

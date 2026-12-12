@@ -298,6 +298,24 @@ async function main() {
       return;
     }
   }
+  if (embedded && !params.has("start")) {
+    // Opened from the server list: it stays stopped until Start is pressed.
+    status("Stopped", "");
+    log("[page] Stopped. Press Start to run it.\n");
+    const go = $("stop");
+    go.textContent = "Start";
+    go.classList.add("primary");
+    go.disabled = false;
+    await new Promise((ok) => (go.onclick = ok));
+    go.onclick = null;
+    go.textContent = "Stop";
+    go.classList.remove("primary");
+    go.disabled = true;
+    // From now on a reload (restart, proxy change) starts it again.
+    const p = new URLSearchParams(location.search);
+    p.set("start", "");
+    history.replaceState(null, "", `?${p}`);
+  }
   status("Downloading server…");
   const bytes = await (await fetch(wasmUrl)).arrayBuffer();
   const module = await WebAssembly.compile(bytes);
@@ -601,27 +619,30 @@ function runShell() {
   document.querySelector("main").replaceWith(frames);
   const open = new Map(); // server id → its frame
   let shown = null;
-  const frameUrl = (id) => {
+  // start: run the server at once (the first one on a visit, a new one); otherwise it waits.
+  const frameUrl = (id, start) => {
     const p = new URLSearchParams(location.search);
     p.set("server", id);
     p.set("embed", "");
+    if (start) p.set("start", "");
+    else p.delete("start");
     return `?${p}`;
   };
-  const frameOf = (id) => {
+  const frameOf = (id, start) => {
     let f = open.get(id);
     if (!f) {
       f = document.createElement("iframe");
       f.title = "Server";
-      f.src = frameUrl(id);
+      f.src = frameUrl(id, start);
       frames.append(f);
       open.set(id, f);
     }
     return f;
   };
-  function select(id) {
+  function select(id, start = false) {
     const list = loadServers();
     if (!list.some((s) => s.id === id)) id = list[0].id;
-    frameOf(id);
+    frameOf(id, start);
     for (const [k, f] of open) f.hidden = k !== id;
     shown = id;
     history.replaceState(null, "", serverUrl(id));
@@ -650,7 +671,7 @@ function runShell() {
       const b = document.createElement("button");
       b.className = "nav-item new-server";
       b.textContent = "+ New server";
-      b.onclick = () => newServer(select);
+      b.onclick = () => newServer((id) => select(id, true));
       li.append(b);
       items.push(li);
     }
@@ -661,7 +682,7 @@ function runShell() {
   addEventListener("message", (e) => {
     if (e.origin !== location.origin || !e.data?.netmc) return;
     if (e.data.netmc === "select") select(e.data.id);
-    else if (e.data.netmc === "new") newServer(select);
+    else if (e.data.netmc === "new") newServer((id) => select(id, true));
     else if (e.data.netmc === "deleted") {
       open.get(e.data.id)?.remove();
       open.delete(e.data.id);
@@ -682,6 +703,6 @@ function runShell() {
     const held = new Set(((await navigator.locks?.query())?.held ?? []).map((l) => l.name));
     const list = loadServers();
     const asked = params.get("server");
-    select(asked && list.some((s) => s.id === asked) ? asked : (list.find((s) => !held.has(lockName(s.id))) ?? list[0]).id);
+    select(asked && list.some((s) => s.id === asked) ? asked : (list.find((s) => !held.has(lockName(s.id))) ?? list[0]).id, true);
   })();
 }
