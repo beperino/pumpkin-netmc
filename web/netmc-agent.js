@@ -252,6 +252,44 @@ function frame(b, at) {
   return i + len <= b.length ? { start: i, end: i + len } : null;
 }
 
+/** The handshake's next state (1 status, 2 login, 3 transfer) from its frame, or -1. */
+export function nextState(b, f) {
+  let i = f.start;
+  const rd = () => {
+    let v = 0;
+    for (let shift = 0; shift < 35; shift += 7) {
+      if (i >= f.end) return -1;
+      const x = b[i++];
+      v |= (x & 127) << shift;
+      if (!(x & 128)) return v;
+    }
+    return -1;
+  };
+  if (rd() !== 0) return -1; // packet id
+  rd(); // protocol
+  const len = rd();
+  if (len < 0) return -1;
+  i += len + 2; // host, port
+  return rd();
+}
+
+const MOD_URL = "https://netmc.org/plugins";
+/** Shown to players who join through the proxy: browser servers take direct connections only. */
+const NEED_MOD = JSON.stringify({ text: "", extra: [
+  { text: "This server needs the NetMC Direct mod\n\n", color: "white" },
+  { text: "Get it at ", color: "gray" },
+  { text: "netmc.org/plugins", color: "green", underlined: true,
+    clickEvent: { action: "open_url", value: MOD_URL }, click_event: { action: "open_url", url: MOD_URL } },
+  { text: "\n\nAlready have it? Your network could not connect directly. Try another network.", color: "gray" },
+] });
+
+/** A login-state Disconnect frame (packet 0x00 with the reason as JSON), before compression starts. */
+export function loginDisconnect(json) {
+  const s = enc.encode(json);
+  const body = [0, ...varint(s.length), ...s];
+  return new Uint8Array([...varint(body.length), ...body]);
+}
+
 function hasMarker(b) {
   outer: for (let i = 0; i + DIRECT_MARKER.length <= b.length; i++) {
     for (let j = 0; j < DIRECT_MARKER.length; j++) if (b[i + j] !== DIRECT_MARKER[j]) continue outer;
@@ -384,6 +422,15 @@ export function startAgent({ hub, tunnelUrl, api, publicDomain, log, onState, in
         }
         // Status byte first (AcceptStatus::Ok), then whatever the server sends.
         mux.write(s, new Uint8Array([0]));
+        // Joins only work directly (NetMC Direct mod); the server list ping still goes through.
+        const state = nextState(head, first);
+        if (state === 2 || state === 3) {
+          signalling = true;
+          log("[netmc] turned away a player without a direct connection (needs the NetMC Direct mod)\n");
+          mux.write(s, loginDisconnect(NEED_MOD));
+          mux.finish(s);
+          return;
+        }
         conn = hub.connect((b) => mux.write(s, b.slice()), () => mux.finish(s));
         players.set(s.id, conn);
         if (head.length > n) conn.push(head.slice(n));
