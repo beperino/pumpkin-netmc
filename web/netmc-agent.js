@@ -314,9 +314,36 @@ async function answerDirect(hub, offerJson, log) {
     };
     if (channel.readyState === "open") start(); else channel.onopen = start;
   };
+  // Diagnostics for the host's console: which routes each side offered and how the attempt ended.
+  let reported = false;
+  const fail = (why) => {
+    if (reported) return;
+    reported = true;
+    log(`[netmc] direct connection failed: ${why}\n`);
+  };
+  pc.oniceconnectionstatechange = () => {
+    if (pc.iceConnectionState === "failed") fail("no route between the player and this device worked (ICE failed)");
+    if (pc.iceConnectionState === "connected" && !reported) {
+      reported = true;
+      pc.getStats().then((stats) => {
+        for (const s of stats.values()) {
+          if (s.type !== "candidate-pair" || s.state !== "succeeded" || !s.nominated) continue;
+          const l = stats.get(s.localCandidateId), r = stats.get(s.remoteCandidateId);
+          log(`[netmc] direct route: this device ${routeName(l?.candidateType)} ↔ player ${routeName(r?.candidateType)}\n`);
+          return;
+        }
+      }).catch(() => {});
+    }
+  };
   // No direct path within 20 s: give up (the game falls back to the proxy on its side).
-  setTimeout(() => { if (pc.connectionState !== "connected") pc.close(); }, 20_000);
-  await pc.setRemoteDescription(JSON.parse(offerJson));
+  setTimeout(() => {
+    if (pc.connectionState !== "connected") {
+      fail(`timed out (ICE ${pc.iceConnectionState})`);
+      pc.close();
+    }
+  }, 20_000);
+  const offer = JSON.parse(offerJson);
+  await pc.setRemoteDescription(offer);
   await pc.setLocalDescription(await pc.createAnswer());
   // All candidates in one answer: signalling is a single request and reply.
   await new Promise((resolve) => {
@@ -324,8 +351,29 @@ async function answerDirect(hub, offerJson, log) {
     pc.onicegatheringstatechange = () => pc.iceGatheringState === "complete" && resolve();
     setTimeout(resolve, 3000);
   });
+  const mine = candidateKinds(pc.localDescription.sdp), theirs = candidateKinds(offer.sdp ?? "");
+  log(`[netmc] direct join attempt. Player offers: ${describeKinds(theirs)}. This device offers: ${describeKinds(mine)}\n`);
+  if (!mine.public) log("[netmc] hint: this device found no public route; its network may block UDP (try another Wi-Fi or mobile data)\n");
+  if (!theirs.public) log("[netmc] hint: the player found no public route; their network may block UDP\n");
   return JSON.stringify(pc.localDescription);
 }
+
+/** Counts ICE candidates in an SDP by kind, without addresses: local, local hidden behind a .local name, public, relay. */
+export function candidateKinds(sdp) {
+  const k = { local: 0, hidden: 0, public: 0, relay: 0, tcp: 0 };
+  for (const m of sdp.matchAll(/a=candidate:\S+ \d+ (\w+) \d+ (\S+) \d+ typ (\w+)/g)) {
+    if (m[1].toLowerCase() === "tcp") k.tcp++;
+    else if (m[3] === "host") m[2].endsWith(".local") ? k.hidden++ : k.local++;
+    else if (m[3] === "srflx" || m[3] === "prflx") k.public++;
+    else if (m[3] === "relay") k.relay++;
+  }
+  return k;
+}
+
+const describeKinds = (k) => Object.entries({ local: "local", hidden: "local (hidden name)", public: "public", relay: "relay", tcp: "TCP" })
+  .filter(([key]) => k[key]).map(([key, name]) => `${k[key]} ${name}`).join(", ") || "nothing";
+
+const routeName = (t) => ({ host: "local network", srflx: "public address", prflx: "public address", relay: "relay" })[t] ?? t ?? "?";
 
 // ---- the agent -----------------------------------------------------------------------------
 
