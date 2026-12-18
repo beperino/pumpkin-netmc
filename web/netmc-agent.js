@@ -581,10 +581,45 @@ export async function checkNetwork() {
     pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === "complete") { clearTimeout(t); resolve(); } };
   });
   pc.close();
-  return netVerdict(seen);
+  const v = netVerdict(seen);
+  if (v !== "open") return v;
+  // A real connection, not just an address: two peers in this tab that may only use their public
+  // addresses. It gets through only if the router lets traffic come back in from outside (and loops
+  // it back to this device), which is what a joining player needs.
+  return (await publicLoopback()) ? "open" : "unreachable";
 }
 
-/** "blocked", "symmetric" or "open" from public IPv4 -> set of ports. */
+/** Keeps only public-address (srflx) candidates, so a connection can't take the local shortcut. */
+export const publicOnly = (sdp) => sdp.split("\r\n").filter((l) => !l.startsWith("a=candidate:") || / typ srflx( |$)/.test(l)).join("\r\n");
+
+async function publicLoopback() {
+  const cfg = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+  const a = new RTCPeerConnection(cfg), b = new RTCPeerConnection(cfg);
+  const gathered = (pc) => new Promise((resolve) => {
+    if (pc.iceGatheringState === "complete") return resolve();
+    const t = setTimeout(resolve, 5000);
+    pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") { clearTimeout(t); resolve(); } });
+  });
+  try {
+    const opened = new Promise((resolve) => {
+      const dc = a.createDataChannel("check");
+      dc.onopen = () => resolve(true);
+      setTimeout(() => resolve(false), 12000);
+    });
+    await a.setLocalDescription(await a.createOffer());
+    await gathered(a);
+    await b.setRemoteDescription({ type: "offer", sdp: publicOnly(a.localDescription.sdp) });
+    await b.setLocalDescription(await b.createAnswer());
+    await gathered(b);
+    await a.setRemoteDescription({ type: "answer", sdp: publicOnly(b.localDescription.sdp) });
+    return await opened;
+  } finally {
+    a.close();
+    b.close();
+  }
+}
+
+/** "blocked", "symmetric" or "open" from public IPv4 -> set of ports ("unreachable" comes from the loopback test). */
 export function netVerdict(seen) {
   if (!seen.size) return "blocked";
   for (const ports of seen.values()) if (ports.size > 1) return "symmetric";

@@ -37,7 +37,7 @@
   .route.ok .mark .yes, .route.bad .mark .no { display: block; }
   .route.ok .ic { border-color: rgba(64, 201, 122, .5); color: var(--accent); }
   .route.bad .ic { border-color: rgba(240, 114, 122, .5); color: var(--error); }
-  .route:not(.ok):not(.bad) .node:first-child .ic { animation: ping 1.8s ease-out infinite; }
+  .route:not(.ok):not(.bad):not(.maybe) .node:first-child .ic { animation: ping 1.8s ease-out infinite; }
   @keyframes ping { from { box-shadow: 0 0 0 0 rgba(64, 201, 122, .35); } to { box-shadow: 0 0 0 10px rgba(64, 201, 122, 0); } }
   .route-state { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--text-2); }
   @media (prefers-reduced-motion: reduce) { .pkt { animation: none; } .route .ic { animation: none !important; } .mark { transition: none; } }
@@ -46,6 +46,14 @@
   .check a.go:hover { background: var(--accent-hover); }
   .check a.back { background: var(--error); color: #1c0507; }
   .check a.back:hover { background: #f48c92; }
+  .check a.anyway { margin-left: 8px; color: var(--text-2); border: 1px solid var(--border); }
+  .check a.anyway:hover { border-color: var(--border-strong); color: var(--text); }
+  .route.maybe { border-color: rgba(228, 176, 98, .4); }
+  .route.maybe .wire { background: repeating-linear-gradient(90deg, var(--warn) 0 6px, transparent 6px 12px); }
+  .route.maybe .pkt { display: none; }
+  .route.maybe .mark { transform: scale(1); background: var(--warn); color: #1f1405; }
+  .route.maybe .mark .q { display: block; }
+  .route.maybe .ic { border-color: rgba(228, 176, 98, .5); color: var(--warn); }
 </style>
 </head>
 <body>
@@ -55,11 +63,11 @@
   <p id="text">Players join browser servers by connecting straight to your device. This takes a few seconds.</p>
   <div class="route" id="state">
     <div class="node"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span>Your device</div>
-    <div class="wire" aria-hidden="true"><i class="pkt"></i><i class="pkt"></i><i class="pkt"></i><b class="mark"><svg class="yes" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg><svg class="no" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></b></div>
+    <div class="wire" aria-hidden="true"><i class="pkt"></i><i class="pkt"></i><i class="pkt"></i><b class="mark"><svg class="yes" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg><svg class="no" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg><svg class="q" viewBox="0 0 16 16"><path d="M6 6a2 2 0 1 1 3 1.7c-.6.4-1 .8-1 1.5M8 12h0"/></svg></b></div>
     <div class="node"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 13.2c2.8.2 5 2.6 5 5.8"/></svg></span>Players</div>
     <div class="route-state" role="status"><span class="dot starting" id="dot"></span><span id="state-text">Checking…</span></div>
   </div>
-  <div><a class="btn go" id="go" href="./" hidden>Continue to your server</a><a class="btn back" id="back" href="/" hidden>Back to home</a></div>
+  <div><a class="btn go" id="go" href="./" hidden>Continue to your server</a><a class="btn back" id="back" href="/" hidden>Back to home</a><a class="btn anyway" id="anyway" href="./" hidden>Continue anyway</a></div>
 </main>
 <script type="module">
 import { checkNetwork } from "./netmc-agent.js";
@@ -67,6 +75,7 @@ const $ = (id) => document.getElementById(id);
 const RESULTS = {
   open: [true, "Your network works", "Players with the NetMC Direct mod can connect to a server running on this device."],
   symmetric: [false, "Your network won't work", "It gives every connection a new address, so players can't reach a server on this device. Try another Wi-Fi."],
+  unreachable: ["maybe", "Your network might not work", "A test connection to this device didn't get through. Players on this Wi-Fi can't join, and players elsewhere may not either."],
   blocked: [false, "Your network won't work", "It blocks the connections browser servers need. Try another Wi-Fi or mobile data."],
   unsupported: [false, "This browser can't host", "It can't make direct connections. Try a current Chrome, Edge, Firefox or Safari."],
 };
@@ -76,13 +85,15 @@ const atLeast = new Promise((r) => setTimeout(r, 1800));
 try { verdict = await checkNetwork(); } catch { verdict = "unsupported"; }
 await atLeast;
 const [ok, title, text] = RESULTS[verdict];
+const maybe = ok === "maybe";
 $("title").textContent = title;
 $("text").textContent = text;
-$("state").classList.add(ok ? "ok" : "bad");
-$("dot").className = `dot ${ok ? "running" : "bad"}`;
-$("state-text").textContent = ok ? "Compatible" : "Not compatible";
-$(ok ? "go" : "back").hidden = false;
-$(ok ? "go" : "back").focus();
+$("state").classList.add(maybe ? "maybe" : ok ? "ok" : "bad");
+$("dot").className = `dot ${maybe ? "starting" : ok ? "running" : "bad"}`;
+$("state-text").textContent = maybe ? "Not confirmed" : ok ? "Compatible" : "Not compatible";
+// Unconfirmed: home first, with a way through for hosts who know their players are elsewhere.
+if (maybe) { $("back").hidden = false; $("anyway").hidden = false; $("back").focus(); }
+else { $(ok ? "go" : "back").hidden = false; $(ok ? "go" : "back").focus(); }
 </script>
 </body>
 </html>

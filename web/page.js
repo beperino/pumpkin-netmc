@@ -711,6 +711,7 @@ function runShell() {
 const NET_RESULTS = {
   open: ["good", "Your network works for browser servers. Players with the mod can connect to this device."],
   symmetric: ["bad", "Players probably can't join from here: your network gives every connection a new address. Try another Wi-Fi."],
+  unreachable: ["bad", "A test connection to this device didn't get through. Players on this Wi-Fi can't join, and players elsewhere may not either."],
   blocked: ["bad", "Your network blocks the connections browser servers need. Try another Wi-Fi or mobile data."],
 };
 if ($("net-check")) $("net-check").onclick = async () => {
