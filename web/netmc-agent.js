@@ -300,7 +300,7 @@ function hasMarker(b) {
 
 /** Answers a player's offer; their game then talks to this tab's server over the data channel. */
 async function answerDirect(hub, offerJson, log) {
-  const pc = new RTCPeerConnection({ iceServers: [{ urls: STUN }] });
+  const pc = new RTCPeerConnection({ iceServers: [{ urls: [STUN, "stun:stun.cloudflare.com:3478"] }] });
   pc.ondatachannel = ({ channel }) => {
     channel.binaryType = "arraybuffer";
     const start = () => {
@@ -346,10 +346,13 @@ async function answerDirect(hub, offerJson, log) {
   await pc.setRemoteDescription(offer);
   await pc.setLocalDescription(await pc.createAnswer());
   // All candidates in one answer: signalling is a single request and reply.
+  // Phones can take several seconds to hear back from STUN; without that public candidate the
+  // player can't reach this device. Wait for it (the helper allows 10 s for the whole reply).
   await new Promise((resolve) => {
     if (pc.iceGatheringState === "complete") return resolve();
     pc.onicegatheringstatechange = () => pc.iceGatheringState === "complete" && resolve();
-    setTimeout(resolve, 3000);
+    pc.addEventListener("icecandidate", ({ candidate }) => { if (candidate?.type === "srflx") setTimeout(resolve, 300); });
+    setTimeout(resolve, 7000);
   });
   const mine = candidateKinds(pc.localDescription.sdp), theirs = candidateKinds(offer.sdp ?? "");
   log(`[netmc] direct join attempt. Player offers: ${describeKinds(theirs)}. This device offers: ${describeKinds(mine)}\n`);
