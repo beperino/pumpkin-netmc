@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Network check · NetMC Browser Server</title>
+<link rel="icon" href="img/netmc-icon.png">
+<link rel="stylesheet" href="style.css">
+<style>
+  body { align-items: center; justify-content: center; padding: 24px; }
+  .check { width: 100%; max-width: 440px; height: auto; flex: none; display: grid; align-content: start; gap: 16px; padding: 0; overflow: visible; }
+  .check a.back:focus-visible { outline-color: var(--error); }
+  .check .wordmark { height: 28px; width: auto; margin-bottom: 16px; }
+  .check h1 { font-size: 24px; font-weight: 600; letter-spacing: -.01em; }
+  .check p { margin: 0; color: var(--text-2); }
+  .check-state { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--raised); }
+  .check-state .dot { flex: none; }
+  .check-state.good { border-color: rgba(64, 201, 122, .4); }
+  .check-state.bad { border-color: rgba(240, 114, 122, .4); }
+  .check a.btn { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 20px; border-radius: var(--radius); font-weight: 600; text-decoration: none; }
+  .check a.go { background: var(--accent); color: var(--on-accent); }
+  .check a.go:hover { background: var(--accent-hover); }
+  .check a.back { background: var(--error); color: #1c0507; }
+  .check a.back:hover { background: #f48c92; }
+</style>
+</head>
+<body>
+<main class="check">
+  <a href="/" aria-label="NetMC home"><img class="wordmark" src="img/netmc-wordmark.png" alt="NetMC"></a>
+  <h1 id="title">Checking your network</h1>
+  <p id="text">Players join browser servers by connecting straight to your device. This takes a few seconds.</p>
+  <div class="check-state" id="state" role="status"><span class="dot starting" id="dot"></span><span id="state-text">Checking…</span></div>
+  <div><a class="btn go" id="go" href="./" hidden>Continue to your server</a><a class="btn back" id="back" href="/" hidden>Back to home</a></div>
+</main>
+<script type="module">
+import { checkNetwork } from "./netmc-agent.js";
+const $ = (id) => document.getElementById(id);
+const RESULTS = {
+  open: [true, "Your network works", "Players with the NetMC Direct mod can connect to a server running on this device."],
+  symmetric: [false, "Your network won't work", "It gives every connection a new address, so players can't reach a server on this device. Try another Wi-Fi."],
+  blocked: [false, "Your network won't work", "It blocks the connections browser servers need. Try another Wi-Fi or mobile data."],
+  unsupported: [false, "This browser can't host", "It can't make direct connections. Try a current Chrome, Edge, Firefox or Safari."],
+};
+let verdict;
+try { verdict = await checkNetwork(); } catch { verdict = "unsupported"; }
+const [ok, title, text] = RESULTS[verdict];
+$("title").textContent = title;
+$("text").textContent = text;
+$("state").classList.add(ok ? "good" : "bad");
+$("dot").className = `dot ${ok ? "running" : "bad"}`;
+$("state-text").textContent = ok ? "Compatible" : "Not compatible";
+$(ok ? "go" : "back").hidden = false;
+$(ok ? "go" : "back").focus();
+</script>
+</body>
+</html>

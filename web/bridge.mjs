@@ -13,7 +13,7 @@ import path from "node:path";
 const [wasmPath, httpPort = "8098", mcPort = "25599"] = process.argv.slice(2);
 const webDir = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".css": "text/css", ".woff2": "font/woff2", ".png": "image/png", ".svg": "image/svg+xml" };
-const FILES = new Set(["index.html", "netmc-direct.svg", "page.js", "wasi-hub.js", "wasi-thread.js", "opfs.js", "netmc-agent.js", "style.css", "settings.js", "files.js",
+const FILES = new Set(["index.html", "check.html", "netmc-direct.svg", "page.js", "wasi-hub.js", "wasi-thread.js", "opfs.js", "netmc-agent.js", "style.css", "settings.js", "files.js",
   "fonts/IBMPlexSans.woff2", "fonts/IBMPlexMono-400.woff2", "fonts/IBMPlexMono-500.woff2", "img/netmc-wordmark.png", "img/netmc-wordmark-ink.png", "img/netmc-icon.png", "fonts/Inter-var.woff2", "fonts/JetBrainsMono-var.woff2"]);
 
 const API = process.env.NETMC_API, TUNNEL = process.env.NETMC_TUNNEL;

@@ -112,6 +112,9 @@ main > * { width: 100%; max-width: 920px; margin-left: auto; margin-right: auto;
 .direct-tip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .direct-tip img { flex: none; }
 .direct-tip strong { color: var(--text); font-weight: 600; }
+.net-check { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; max-width: 640px; margin-top: 8px; font-size: 13px; color: var(--muted); }
+.net-check .good { color: var(--accent); }
+.net-check .bad { color: var(--error); }
 .direct-tip-go { flex: none; margin-left: auto; color: var(--accent); font-weight: 500; white-space: nowrap; }
 .rename-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rename-form input { height: var(--control); padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); font: 500 15px var(--mono); width: min(240px, 60vw); }

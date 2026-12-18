@@ -5,7 +5,7 @@
 // 2 = bytes, 3 = closed. Both sides send 2 and 3.
 import { Hub, newFile } from "./wasi-hub.js";
 import { openStore, load, flush } from "./opfs.js";
-import { startAgent, identity, browserNames, fetchToken } from "./netmc-agent.js";
+import { startAgent, identity, browserNames, fetchToken, checkNetwork } from "./netmc-agent.js";
 import { SETTINGS, tomlGet, tomlSet, tomlDelete, toSection, toAmpersand } from "./settings.js";
 import { setupFiles } from "./files.js";
 
@@ -706,3 +706,25 @@ function runShell() {
     select(asked && list.some((s) => s.id === asked) ? asked : (list.find((s) => !held.has(lockName(s.id))) ?? list[0]).id, true);
   })();
 }
+
+// "Check my network": can players with the NetMC Direct mod reach a server hosted on this device?
+const NET_RESULTS = {
+  open: ["good", "Your network works for browser servers. Players with the mod can connect to this device."],
+  symmetric: ["bad", "Players probably can't join from here: your network gives every connection a new address. Try another Wi-Fi."],
+  blocked: ["bad", "Your network blocks the connections browser servers need. Try another Wi-Fi or mobile data."],
+};
+if ($("net-check")) $("net-check").onclick = async () => {
+  const b = $("net-check"), out = $("net-result");
+  b.disabled = true;
+  out.className = "";
+  out.textContent = "Checking…";
+  try {
+    const [kind, text] = NET_RESULTS[await checkNetwork()];
+    out.className = kind;
+    out.textContent = text;
+  } catch {
+    out.className = "bad";
+    out.textContent = "This browser can't run the check.";
+  }
+  b.disabled = false;
+};

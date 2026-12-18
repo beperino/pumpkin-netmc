@@ -556,3 +556,37 @@ export function startAgent({ hub, tunnelUrl, api, publicDomain, log, onState, in
   loop();
   return { stop() { stopped = true; clearInterval(reportTimer); ws?.close(); } };
 }
+
+// ---- network check (can players reach a browser server hosted here?) ------------------------
+
+/**
+ * Asks two STUN servers from one socket which public address they see. One address: the router
+ * keeps the same mapping for everyone, so players can reach this device directly. Several ports
+ * for one IP: the router makes a new mapping per destination (symmetric NAT), which direct joins
+ * can't get through. None: UDP is blocked.
+ * shortcut: a device with two networks behind one router (Ethernet and Wi-Fi) looks symmetric; rare, and the console diagnostics tell the truth.
+ */
+export async function checkNetwork() {
+  const pc = new RTCPeerConnection({ iceServers: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"] }] });
+  const seen = new Map(); // public IPv4 -> ports
+  pc.onicecandidate = ({ candidate: c }) => {
+    if (c?.type !== "srflx" || !c.address || c.address.includes(":")) return;
+    if (!seen.has(c.address)) seen.set(c.address, new Set());
+    seen.get(c.address).add(c.port);
+  };
+  pc.createDataChannel("check");
+  await pc.setLocalDescription(await pc.createOffer());
+  await new Promise((resolve) => {
+    const t = setTimeout(resolve, 6000);
+    pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === "complete") { clearTimeout(t); resolve(); } };
+  });
+  pc.close();
+  return netVerdict(seen);
+}
+
+/** "blocked", "symmetric" or "open" from public IPv4 -> set of ports. */
+export function netVerdict(seen) {
+  if (!seen.size) return "blocked";
+  for (const ports of seen.values()) if (ports.size > 1) return "symmetric";
+  return "open";
+}
