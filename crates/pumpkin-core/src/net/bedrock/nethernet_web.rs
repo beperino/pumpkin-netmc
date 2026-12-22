@@ -12,6 +12,9 @@ use tokio::sync::OnceCell;
 
 use crate::server::Server;
 
+/// Same as the native session's (fragment size x fragment count); the scoreboard sizes payloads by it.
+pub(crate) const MAX_FRAME_SIZE: usize = 10_000 * (u8::MAX as usize + 1);
+
 pub enum NetherNetSession {}
 
 impl NetherNetSession {

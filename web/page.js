@@ -181,7 +181,7 @@ function cobwebIcon(root, text) {
 /** Builds the settings form from the config file in the tab's file system; saving goes through `persist`. */
 /** For the website's server list: Pumpkin speaks MC_VERSION (pumpkin-world CURRENT_MC_VERSION),
  *  the whitelist setting, and how many players ever joined (one .dat each in world/players/data). */
-const MC_VERSION = "26.3";
+const MC_VERSION = "26.4.1";
 function serverInfo(root) {
   const dir = ["world", "players", "data"].reduce((d, name) => d?.entries?.get(name), root);
   const joined = dir ? [...dir.entries.keys()].filter((n) => n.endsWith(".dat")).length : 0;
@@ -514,7 +514,7 @@ function renderServers() {
     a.innerHTML = `<span class="dot"></span><span class="server-item-label"><span class="server-item-name"></span><span class="server-item-sub"></span></span>`;
     if (s === current) a.firstChild.id = "side-dot", a.firstChild.className = $("status-pill")?.className.replace("status-pill", "dot") ?? "dot";
     a.querySelector(".server-item-name").textContent = label(s);
-    a.querySelector(".server-item-sub").textContent = s === current ? "Java 26.3 · this tab" : busy.has(s.id) ? "Open in another tab" : "Java 26.3";
+    a.querySelector(".server-item-sub").textContent = s === current ? "Java 26.4.1 · this tab" : busy.has(s.id) ? "Open in another tab" : "Java 26.4.1";
     if (s !== current && busy.has(s.id)) a.firstChild.className = "dot running";
     li.append(a);
     return li;
@@ -670,7 +670,7 @@ function runShell() {
       a.innerHTML = `<span class="dot"></span><span class="server-item-label"><span class="server-item-name"></span><span class="server-item-sub"></span></span>`;
       a.firstChild.className = doc?.getElementById("status-pill")?.className.replace("status-pill", "dot") ?? (elsewhere.has(s.id) ? "dot running" : "dot");
       a.querySelector(".server-item-name").textContent = label(s);
-      a.querySelector(".server-item-sub").textContent = state && open.has(s.id) ? state : elsewhere.has(s.id) ? "Open in another tab" : "Java 26.3";
+      a.querySelector(".server-item-sub").textContent = state && open.has(s.id) ? state : elsewhere.has(s.id) ? "Open in another tab" : "Java 26.4.1";
       li.append(a);
       return li;
     });

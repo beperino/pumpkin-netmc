@@ -56,6 +56,9 @@ rand.workspace = true
 # encryption
 aes.workspace = true
 rsa.workspace = true
+x25519-dalek.workspace = true
+hkdf.workspace = true
+data-encoding.workspace = true
 
 # verification & WASM parsing
 ed25519-dalek.workspace = true
@@ -95,6 +98,7 @@ bitflags = { workspace = true }
 png = { version = "0.18.1", default-features = false }
 
 indexmap.workspace = true
+ringmap.workspace = true
 xxhash-rust.workspace = true
 
 # Native-only: the browser build (wasm, NetMC web hosting) leaves these out.

@@ -54,7 +54,6 @@ mod playsound;
 mod plugin;
 mod plugins;
 mod posteffect;
-mod pumpkin;
 mod raid;
 mod random;
 mod recipe;
@@ -159,7 +158,6 @@ pub fn default_dispatcher(
     playsound::register(&mut dispatcher, registry);
     fill::register(&mut dispatcher, registry);
     clear::register(&mut dispatcher, registry);
-    pumpkin::register(&mut dispatcher, registry);
     me::register(&mut dispatcher, registry);
     msg::register(&mut dispatcher, registry);
     tps::register(&mut dispatcher, registry);
@@ -305,7 +303,7 @@ fn register_permissions(registry: &PermissionRegistry) {
         .register_permission(Permission::new(
             "minecraft:command.selector",
             "Allows a player to use selector variables",
-            PermissionDefault::Allow,
+            PermissionDefault::Op(PermissionLvl::Two),
         ))
         .unwrap_or_else(|e| tracing::warn!("{e}"));
     // Checked with vanilla's isOp mapped to level One, see `NBT_PLACE_PERMISSION`.
@@ -465,12 +463,11 @@ mod override_tests {
     }
 
     #[test]
-    fn version_is_an_alias_of_pumpkin() {
+    fn no_pumpkin_command() {
         let manager = PermissionManager::new();
         let dispatcher = default_dispatcher(&manager, &CommandsConfig::default());
 
-        assert!(dispatcher.has_command("version"));
-        assert_eq!(dispatcher.primary_command_name("version"), "pumpkin");
-        assert!(!dispatcher.has_command("ver"));
+        assert!(!dispatcher.has_command("pumpkin"));
+        assert!(!dispatcher.has_command("version"));
     }
 }
