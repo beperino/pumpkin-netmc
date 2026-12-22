@@ -17,7 +17,7 @@
   .check p { margin: 0; color: var(--text-2); }
   /* The route: your device on the left, players on the right, packets coming in while it checks. */
   .route { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; column-gap: 12px; row-gap: 16px; padding: 20px 16px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--raised); transition: border-color .3s; }
-  .route.ok { border-color: rgba(64, 201, 122, .4); }
+  .route.ok { border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
   .route.bad { border-color: rgba(240, 114, 122, .4); }
   .node { display: grid; justify-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
   .node .ic { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text-2); transition: border-color .3s, color .3s; }
@@ -37,10 +37,10 @@
   .route.ok .mark { transform: scale(1); background: var(--accent); color: var(--on-accent); }
   .route.bad .mark { transform: scale(1); background: var(--error); color: #1c0507; }
   .route.ok .mark .yes, .route.bad .mark .no { display: block; }
-  .route.ok .ic { border-color: rgba(64, 201, 122, .5); color: var(--accent); }
+  .route.ok .ic { border-color: color-mix(in srgb, var(--accent) 50%, transparent); color: var(--accent); }
   .route.bad .ic { border-color: rgba(240, 114, 122, .5); color: var(--error); }
   .route:not(.ok):not(.bad):not(.maybe) .node:first-child .ic { animation: ping 1.8s ease-out infinite; }
-  @keyframes ping { from { box-shadow: 0 0 0 0 rgba(64, 201, 122, .35); } to { box-shadow: 0 0 0 10px rgba(64, 201, 122, 0); } }
+  @keyframes ping { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 35%, transparent); } to { box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 0%, transparent); } }
   .route-state { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--text-2); }
   @media (prefers-reduced-motion: reduce) { .pkt { animation: none; } .route .ic { animation: none !important; } .mark { transition: none; } }
   .check a.btn { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 20px; border-radius: var(--radius); font-weight: 600; text-decoration: none; }
