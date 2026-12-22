@@ -74,6 +74,7 @@ import { checkNetwork } from "./netmc-agent.js";
 const $ = (id) => document.getElementById(id);
 const RESULTS = {
   open: [true, "Your network works", "Players with the NetMC Direct mod can connect to a server running on this device."],
+  relay: [true, "Your network works", "Players with the NetMC Direct mod join through the NetMC relay in Germany, so their ping is a little higher."],
   symmetric: [false, "Your network won't work", "It gives every connection a new address, so players can't reach a server on this device. Try another Wi-Fi."],
   unreachable: ["maybe", "Your network might not work", "A test connection to this device didn't get through. Players on this Wi-Fi can't join, and players elsewhere may not either."],
   blocked: [false, "Your network won't work", "It blocks the connections browser servers need. Try another Wi-Fi or mobile data."],

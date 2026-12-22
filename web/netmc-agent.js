@@ -234,6 +234,22 @@ function dataOpenLength(b) {
 /** After a NUL in the handshake's hostname, like Forge's markers, so the proxy still routes it. */
 const DIRECT_MARKER = enc.encode("\0netmc-rtc");
 const STUN = "stun:stun.l.google.com:19302";
+const STUNS = { urls: [STUN, "stun:stun.cloudflare.com:3478"] };
+
+let relay = null; // { server, until }
+/** The NetMC relay (TURN) with fresh credentials from the website, or null where there is none (local dev). */
+async function relayServer() {
+  if (relay && Date.now() < relay.until) return relay.server;
+  try {
+    const r = await fetch("/api/turn", { cache: "no-store" });
+    if (!r.ok) return null;
+    const { urls, username, credential, ttl } = await r.json();
+    relay = { server: { urls, username, credential }, until: Date.now() + (ttl - 300) * 1000 };
+    return relay.server;
+  } catch {
+    return null;
+  }
+}
 /** Largest data channel message every WebRTC stack accepts in one piece. */
 const CHUNK = 16 * 1024;
 
@@ -300,7 +316,9 @@ function hasMarker(b) {
 
 /** Answers a player's offer; their game then talks to this tab's server over the data channel. */
 async function answerDirect(hub, offerJson, log) {
-  const pc = new RTCPeerConnection({ iceServers: [{ urls: [STUN, "stun:stun.cloudflare.com:3478"] }] });
+  // With the relay, players get in even when this device's network won't take direct connections.
+  const turn = await relayServer();
+  const pc = new RTCPeerConnection({ iceServers: turn ? [STUNS, turn] : [STUNS] });
   pc.ondatachannel = ({ channel }) => {
     channel.binaryType = "arraybuffer";
     const start = () => {
@@ -347,16 +365,20 @@ async function answerDirect(hub, offerJson, log) {
   await pc.setLocalDescription(await pc.createAnswer());
   // All candidates in one answer: signalling is a single request and reply.
   // Phones can take several seconds to hear back from STUN; without that public candidate the
-  // player can't reach this device. Wait for it (the helper allows 10 s for the whole reply).
+  // player can't reach this device. Wait for it, and for the relay address, which comes a moment
+  // later (the helper allows 10 s for the whole reply).
   await new Promise((resolve) => {
     if (pc.iceGatheringState === "complete") return resolve();
     pc.onicegatheringstatechange = () => pc.iceGatheringState === "complete" && resolve();
-    pc.addEventListener("icecandidate", ({ candidate }) => { if (candidate?.type === "srflx") setTimeout(resolve, 300); });
+    pc.addEventListener("icecandidate", ({ candidate }) => {
+      if (candidate?.type === "relay") setTimeout(resolve, 100);
+      if (candidate?.type === "srflx") setTimeout(resolve, turn ? 2000 : 300);
+    });
     setTimeout(resolve, 7000);
   });
   const mine = candidateKinds(pc.localDescription.sdp), theirs = candidateKinds(offer.sdp ?? "");
   log(`[netmc] direct join attempt. Player offers: ${describeKinds(theirs)}. This device offers: ${describeKinds(mine)}\n`);
-  if (!mine.public) log("[netmc] hint: this device found no public route; its network may block UDP (try another Wi-Fi or mobile data)\n");
+  if (!mine.public && !mine.relay) log("[netmc] hint: this device found no public route; its network may block UDP (try another Wi-Fi or mobile data)\n");
   if (!theirs.public) log("[netmc] hint: the player found no public route; their network may block UDP\n");
   return JSON.stringify(pc.localDescription);
 }
@@ -585,24 +607,25 @@ export async function checkNetwork() {
   });
   pc.close();
   const v = netVerdict(seen);
-  if (v !== "open") return v;
   // A real connection, not just an address: two peers in this tab that may only use their public
   // addresses. It gets through only if the router lets traffic come back in from outside (and loops
   // it back to this device), which is what a joining player needs.
-  return (await publicLoopback()) ? "open" : "unreachable";
+  if (v === "open" && await publicLoopback()) return "open";
+  // No direct route: players can still come in through the NetMC relay, if this network reaches it.
+  const turn = await relayServer();
+  if (turn && await relayLoopback(turn)) return "relay";
+  return v === "open" ? "unreachable" : v;
 }
 
-/** Keeps only public-address (srflx) candidates, so a connection can't take the local shortcut. */
-export const publicOnly = (sdp) => sdp.split("\r\n").filter((l) => !l.startsWith("a=candidate:") || / typ srflx( |$)/.test(l)).join("\r\n");
+/** Waits until a peer connection has its candidates, at most `ms`. */
+const gathered = (pc, ms) => new Promise((resolve) => {
+  if (pc.iceGatheringState === "complete") return resolve();
+  const t = setTimeout(resolve, ms);
+  pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") { clearTimeout(t); resolve(); } });
+});
 
-async function publicLoopback() {
-  const cfg = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
-  const a = new RTCPeerConnection(cfg), b = new RTCPeerConnection(cfg);
-  const gathered = (pc) => new Promise((resolve) => {
-    if (pc.iceGatheringState === "complete") return resolve();
-    const t = setTimeout(resolve, 5000);
-    pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") { clearTimeout(t); resolve(); } });
-  });
+/** Opens a data channel between peers a and b, passing each SDP through `filter`; true if it opened. */
+async function loopback(a, b, filter = (sdp) => sdp) {
   try {
     const opened = new Promise((resolve) => {
       const dc = a.createDataChannel("check");
@@ -610,11 +633,11 @@ async function publicLoopback() {
       setTimeout(() => resolve(false), 12000);
     });
     await a.setLocalDescription(await a.createOffer());
-    await gathered(a);
-    await b.setRemoteDescription({ type: "offer", sdp: publicOnly(a.localDescription.sdp) });
+    await gathered(a, 5000);
+    await b.setRemoteDescription({ type: "offer", sdp: filter(a.localDescription.sdp) });
     await b.setLocalDescription(await b.createAnswer());
-    await gathered(b);
-    await a.setRemoteDescription({ type: "answer", sdp: publicOnly(b.localDescription.sdp) });
+    await gathered(b, 5000);
+    await a.setRemoteDescription({ type: "answer", sdp: filter(b.localDescription.sdp) });
     return await opened;
   } finally {
     a.close();
@@ -622,7 +645,21 @@ async function publicLoopback() {
   }
 }
 
-/** "blocked", "symmetric" or "open" from public IPv4 -> set of ports ("unreachable" comes from the loopback test). */
+/** The server side may only use the relay; the player side is this device going out normally, as a player on this Wi-Fi would. */
+const relayLoopback = (turn) => loopback(
+  new RTCPeerConnection({ iceServers: [turn], iceTransportPolicy: "relay" }),
+  new RTCPeerConnection({ iceServers: [STUNS] }),
+);
+
+/** Keeps only public-address (srflx) candidates, so a connection can't take the local shortcut. */
+export const publicOnly = (sdp) => sdp.split("\r\n").filter((l) => !l.startsWith("a=candidate:") || / typ srflx( |$)/.test(l)).join("\r\n");
+
+function publicLoopback() {
+  const cfg = { iceServers: [{ urls: STUN }] };
+  return loopback(new RTCPeerConnection(cfg), new RTCPeerConnection(cfg), publicOnly);
+}
+
+/** "blocked", "symmetric" or "open" from public IPv4 -> set of ports ("unreachable" and "relay" come from the loopback tests). */
 export function netVerdict(seen) {
   if (!seen.size) return "blocked";
   for (const ports of seen.values()) if (ports.size > 1) return "symmetric";

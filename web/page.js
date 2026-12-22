@@ -710,6 +710,7 @@ function runShell() {
 // "Check my network": can players with the NetMC Direct mod reach a server hosted on this device?
 const NET_RESULTS = {
   open: ["good", "Your network works for browser servers. Players with the mod can connect to this device."],
+  relay: ["good", "Your network works for browser servers. Players with the mod join through the NetMC relay, so their ping is a little higher."],
   symmetric: ["bad", "Players probably can't join from here: your network gives every connection a new address. Try another Wi-Fi."],
   unreachable: ["bad", "A test connection to this device didn't get through. Players on this Wi-Fi can't join, and players elsewhere may not either."],
   blocked: ["bad", "Your network blocks the connections browser servers need. Try another Wi-Fi or mobile data."],
