@@ -61,19 +61,6 @@ select {
 }
 .brand { display: flex; align-items: center; height: 68px; padding: 0 8px; }
 .wordmark { height: 24px; width: auto; display: block; }
-/* Cobweb (cobwebmc.net): its wordmark and colours (warm stone, torch amber) instead of NetMC's.
-   The class is set before first paint; the fonts are Cobweb's own, at cobwebmc.net/fonts. */
-@font-face { font-family: "Bricolage Grotesque"; src: url(/fonts/BricolageGrotesque.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
-.cobweb .brand img { visibility: hidden; }
-.cobweb .brand { gap: 10px; color: var(--text); font: 600 21px/1 "Bricolage Grotesque", var(--sans); letter-spacing: -.01em; text-decoration: none; }
-.cobweb .brand svg { width: 22px; height: 22px; flex: none; }
-:root.cobweb {
-  --bg: #16120f; --raised: #1f1a16; --hover: rgba(241, 233, 220, .05); --selected: rgba(241, 233, 220, .08);
-  --line: #29231e; --border: #3a322b; --border-strong: #54493f;
-  --text: #f1e9dc; --text-2: #d2c6b4; --muted: #998c7b; --faint: #645a4f;
-  --accent: #f0a63a; --accent-hover: #f6b955; --on-accent: #2a1904; --accent-tint: rgba(240, 166, 58, .12);
-  --warn: #e3c46a; --console: #100d0b;
-}
 .server-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .server-item, .nav-item {
   display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: var(--radius);
@@ -206,4 +193,96 @@ main > * { width: 100%; max-width: 920px; margin-left: auto; margin-right: auto;
   .address { font-size: min(24px, 5.4vw); }
   .files-table th:nth-child(3), .files-table td:nth-child(3) { display: none; }
   .setting { flex-wrap: wrap; }
+}
+
+/* Cobweb (cobwebmc.net): an early-2000s web page, unlike NetMC's dark look. Light, Verdana,
+   glossy title bars, bevelled buttons, tabs with folder corners. The class is set before first
+   paint. The console stays dark like a terminal. */
+:root.cobweb {
+  --sans: Verdana, Tahoma, "DejaVu Sans", Geneva, sans-serif;
+  --title: "Trebuchet MS", "Lucida Grande", Tahoma, sans-serif;
+  --mono: "Lucida Console", "Courier New", monospace;
+  --radius: 3px;
+  --bg: #e6ecf4; --raised: #ffffff; --hover: #fff4cc; --selected: #d6e4f7;
+  --line: #c3d0e0; --border: #7f9db9; --border-strong: #3a6ea5;
+  --text: #1a1a1a; --text-2: #333333; --muted: #5d6675; --faint: #7d8796;
+  --accent: #1d5aa8; --accent-hover: #2c69b8; --on-accent: #ffffff; --accent-tint: rgba(29, 90, 168, .1);
+  --warn: #9a5b00; --error: #c4161c;
+  --console: #0c0c0c;
+  color-scheme: light;
+}
+.cobweb body { font-size: 13px; -webkit-font-smoothing: auto; background: var(--bg) repeating-linear-gradient(45deg, rgba(255, 255, 255, .3) 0 2px, transparent 2px 6px); }
+.cobweb a { color: #0645ad; }
+.cobweb button:focus-visible, .cobweb a:focus-visible, .cobweb select:focus-visible, .cobweb .direct-tip:focus-visible { outline: 2px dotted #c4161c; outline-offset: 2px; }
+
+/* wordmark: the pixel cobweb and the name, white on the glossy banner in the sidebar */
+.cobweb .brand img { visibility: hidden; }
+.cobweb .brand { gap: 10px; color: #123c73; font: bold 22px/1 var(--title); text-decoration: none; }
+.cobweb .brand svg { width: 24px; height: 24px; flex: none; }
+.cobweb .sidebar { background: linear-gradient(90deg, #f4f7fb, #e8eef6); border-right: 1px solid var(--border); }
+.cobweb .sidebar .brand {
+  margin: 0 -12px 12px; padding: 0 20px; color: #fff; text-shadow: 1px 2px 0 rgba(0, 0, 0, .35);
+  background: linear-gradient(#5b97e0, #2c69b8 48%, #1d5aa8 52%, #1d4f91); border-bottom: 3px solid #f0b429;
+}
+.cobweb .sidebar .brand svg { filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, .35)); }
+.cobweb .server-item.selected { background: var(--selected); box-shadow: inset 0 0 0 1px #9fbbe0; }
+.cobweb a.server-item:hover, .cobweb .nav-item:hover { background: var(--hover); }
+.cobweb .new-server { color: #0645ad; text-decoration: underline; }
+
+/* buttons: bevelled grey, the primary one glossy green */
+.cobweb button { border-color: var(--border); background: linear-gradient(#ffffff, #e3e9f1); color: var(--text); font-weight: normal; font-size: 12px; box-shadow: inset 0 1px 0 #fff, 0 1px 1px rgba(0, 0, 0, .12); }
+.cobweb button:hover { border-color: #e0a800; background: linear-gradient(#fffbe8, #ffe39a); }
+.cobweb button:active:not(:disabled) { box-shadow: inset 0 2px 3px rgba(0, 0, 0, .2); }
+.cobweb button.primary { border-color: #2c6b12; border-radius: 5px; background: linear-gradient(#9be15d, #5cb82a 50%, #4aa51c 51%, #67c033); color: #fff; font-weight: bold; text-shadow: 0 -1px 0 rgba(0, 0, 0, .35); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 1px 2px rgba(0, 0, 0, .25); }
+.cobweb button.primary:hover { border-color: #2c6b12; background: linear-gradient(#aaea6f, #66c530 50%, #53b121 51%, #74cc3c); }
+.cobweb button.ghost, .cobweb button.link, .cobweb button.nav-item, .cobweb .file-name, .cobweb .files-path .crumb { background: transparent; border-color: transparent; box-shadow: none; }
+.cobweb button.ghost:hover { background: var(--hover); border-color: #e0a800; }
+.cobweb button.link { color: #0645ad; text-decoration-color: currentColor; }
+.cobweb button.link:hover, .cobweb .file-name:hover { background: transparent; border-color: transparent; color: #c4161c; }
+.cobweb .file-name { color: #0645ad; }
+.cobweb select, .cobweb .setting input:not([type="checkbox"]), .cobweb .setting select, .cobweb .rename-form input { border-color: var(--border); border-radius: 0; background: #fff; box-shadow: inset 1px 1px 0 #d4dbe5; }
+
+/* the server: a white page with a framed title */
+.cobweb main > * { max-width: 900px; }
+.cobweb .hero { margin-top: 8px; padding: 20px 24px 24px; background: #fff; border: 1px solid var(--border); box-shadow: 0 0 0 3px #fff, 0 0 0 4px #a9bbd1; }
+.cobweb .address { font: bold clamp(24px, 3.4vw, 36px)/1.15 var(--title); letter-spacing: 0; color: #123c73; }
+.cobweb .address.none { color: var(--faint); }
+.cobweb .status-pill.running, .cobweb .net-check .good { color: #2a7a12; }
+.cobweb .dot.running { background: #3fae1f; box-shadow: 0 0 0 3px rgba(63, 174, 31, .18); }
+.cobweb .direct-tip { border-color: #e0c36a; background: #fffbe0; color: var(--text-2); }
+.cobweb .direct-tip:hover { border-color: #e0a800; background: #fff4cc; }
+.cobweb .direct-tip-go { color: #0645ad; text-decoration: underline; }
+.cobweb .banner { border: 1px solid #e0c36a; background: #fffbe0; }
+
+/* tabs with folder corners */
+.cobweb .tabs { gap: 2px; margin-top: 20px; padding: 0 8px; border-bottom: 1px solid var(--border); }
+.cobweb .tabs button { height: 30px; padding: 0 16px; border: 1px solid var(--border); border-bottom: 0; border-radius: 5px 5px 0 0; background: linear-gradient(#ffffff, #dde5ef); color: #123c73; font-weight: bold; box-shadow: none; }
+.cobweb .tabs button:hover { background: linear-gradient(#fffbe8, #ffe39a); color: #123c73; }
+.cobweb .tabs button.active { position: relative; top: 1px; background: #fff; color: #123c73; }
+.cobweb .tab-panel { padding: 16px; background: #fff; border: 1px solid var(--border); border-top: 0; }
+
+/* the console is a terminal: dark with light text */
+.cobweb .ov-console { border: 2px inset #9aa8b8; border-radius: 0; }
+.cobweb .console-log { color: #c8c8c8; }
+.cobweb .log-line.log-join { color: #7fd46a; }
+.cobweb .log-line.log-warn { color: #f0c060; }
+.cobweb .log-line.log-error { color: #ff7a7a; }
+.cobweb .log-line.log-note { color: #8a8a8a; }
+.cobweb .console-bar { border-top-color: #333; }
+.cobweb .console-form input { color: #e8e8e8; }
+.cobweb .console-form input::placeholder { color: #8a8a8a; }
+.cobweb .console-bar button.ghost { color: #c8c8c8; }
+.cobweb .console-bar button.ghost:hover { color: var(--text); }
+
+.cobweb .setting { border-bottom-style: dotted; }
+.cobweb .files-table th { background: linear-gradient(#f4f7fb, #e1e8f1); color: #123c73; font-weight: bold; padding-left: 6px; border-bottom-color: var(--border); }
+.cobweb .files-table td:first-child { padding-left: 6px; }
+.cobweb .files-table tr:nth-child(even) td { background: #f4f7fb; }
+.cobweb .editor { border-radius: 0; border: 2px outset #c9d4e2; box-shadow: 4px 4px 0 rgba(0, 0, 0, .25); }
+.cobweb .editor-head { background: linear-gradient(#5b97e0, #1d4f91); color: #fff; font-weight: bold; }
+
+@media (max-width: 760px) {
+  .cobweb .hero { padding: 16px; box-shadow: none; }
+  .cobweb .tab-panel { padding: 12px; }
+  .cobweb .tabs { padding: 0; }
 }
