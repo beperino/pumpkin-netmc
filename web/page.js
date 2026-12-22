@@ -59,7 +59,8 @@ function serverUrl(id) {
 }
 
 // Browser servers all go through the German proxy (de-1), which runs on the same VPS as the relay.
-const proxy = { tunnel: "/netmc-tunnel", domain: "de.netmc.org" };
+// On Cobweb's own site the addresses are name.cobwebmc.net; servers made on netmc.org/browser keep theirs.
+const proxy = { tunnel: "/netmc-tunnel", domain: /(^|\.)cobwebmc\.net$/.test(location.hostname) ? "cobwebmc.net" : "de.netmc.org" };
 // Where the old proxy choice was stored; only removed now, when a server is deleted.
 const PROXY_KEY = current.id === "main" ? "netmc-proxy" : `netmc-proxy-${current.id}`;
 const tunnelUrl = params.get("tunnel") ?? (bridge ? `${wsBase}/tunnel` : `${wsBase}${proxy.tunnel}`);
