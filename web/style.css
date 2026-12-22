@@ -104,8 +104,6 @@ main > * { width: 100%; max-width: 920px; margin-left: auto; margin-right: auto;
 .addr-copy { width: 36px; height: 36px; padding: 0; flex: none; }
 .addr-copy .icon { width: 18px; height: 18px; }
 .hero-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; color: var(--muted); font-size: 13.5px; }
-.proxy-row { display: inline-flex; align-items: center; gap: 8px; }
-.proxy-row select { height: 28px; font-size: 13px; }
 .hint { margin: 4px 0 0; color: var(--faint); font-size: 12.5px; }
 .direct-tip { display: flex; align-items: center; gap: 12px; max-width: 640px; margin-top: 16px; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--raised); color: var(--text-2); font-size: 13px; text-decoration: none; transition: border-color .12s, background-color .12s; }
 .direct-tip:hover { border-color: var(--border); background: var(--hover); }

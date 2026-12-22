@@ -58,15 +58,10 @@ function serverUrl(id) {
   return `?${p}`;
 }
 
-// The proxy players join through: its tunnel on this site and the domain of its addresses.
-const PROXIES = {
-  "de-1": { name: "Germany", tunnel: "/netmc-tunnel", domain: "de.netmc.org" },
-  "ch-1": { name: "Switzerland", tunnel: "/netmc-tunnel-ch", domain: "netmc.org" },
-};
+// Browser servers all go through the German proxy (de-1), which runs on the same VPS as the relay.
+const proxy = { tunnel: "/netmc-tunnel", domain: "de.netmc.org" };
+// Where the old proxy choice was stored; only removed now, when a server is deleted.
 const PROXY_KEY = current.id === "main" ? "netmc-proxy" : `netmc-proxy-${current.id}`;
-let proxyId = "de-1";
-try { if (PROXIES[localStorage.getItem(PROXY_KEY)]) proxyId = localStorage.getItem(PROXY_KEY); } catch {}
-const proxy = PROXIES[proxyId];
 const tunnelUrl = params.get("tunnel") ?? (bridge ? `${wsBase}/tunnel` : `${wsBase}${proxy.tunnel}`);
 const api = params.get("api") ?? "/api";
 const publicDomain = params.get("domain") ?? proxy.domain;
@@ -383,14 +378,6 @@ async function main() {
   const stop = () => { $("stop").disabled = true; status("Stopping…"); hub.writeStdin("stop\n"); };
   $("stop").onclick = stop;
   $("restart").onclick = () => { $("restart").disabled = restarting = true; if (stopped) location.reload(); else stop(); };
-  // Another proxy needs a new tunnel, so the server restarts (the world is saved first).
-  const picker = $("proxy");
-  picker.value = proxyId;
-  picker.onchange = () => {
-    try { localStorage.setItem(PROXY_KEY, picker.value); } catch {}
-    picker.disabled = true;
-    $("restart").onclick();
-  };
   $("cmd").onsubmit = (e) => {
     e.preventDefault();
     const line = $("line").value.trim();
