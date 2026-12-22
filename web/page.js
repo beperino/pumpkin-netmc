@@ -8,7 +8,7 @@ import { openStore, load, flush } from "./opfs.js";
 import { startAgent, identity, browserNames, fetchToken, checkNetwork } from "./netmc-agent.js";
 import { SETTINGS, tomlGet, tomlSet, tomlDelete, toSection, toAmpersand } from "./settings.js";
 import { setupFiles } from "./files.js";
-import { COBWEB, BRAND, MOTD, applyBrand } from "./brand.js";
+import { COBWEB, BRAND, MOTD, applyBrand, DEFAULT_ICON, DEFAULT_ICON_URL, defaultIconBytes } from "./brand.js";
 
 applyBrand();
 
@@ -162,8 +162,21 @@ function rebrand(root) {
       localStorage.setItem("netmc-simulation-distance-10", "1");
     }
   } catch {}
+  // On Cobweb a server without its own icon shows Cobweb's, not Pumpkin's built-in NetMC one.
+  const icon = cobwebIcon(root, text);
+  if (icon !== text) text = icon, changed = true;
   if (changed) writeConfig(root, text);
   return moved;
+}
+/** Cobweb: points favicon_path at DEFAULT_ICON (and writes that file) unless the server has its own icon. */
+function cobwebIcon(root, text) {
+  const path = tomlGet(text, "", "favicon_path");
+  if (!COBWEB || (path !== undefined && path !== DEFAULT_ICON)) return text;
+  if (!root.entries.has(DEFAULT_ICON)) {
+    const data = defaultIconBytes();
+    root.entries.set(DEFAULT_ICON, Object.assign(newFile(), { data, size: data.length, mtime: BigInt(Date.now()) * 1_000_000n, dirty: true }));
+  }
+  return path === DEFAULT_ICON ? text : tomlSet(text, "", "favicon_path", DEFAULT_ICON);
 }
 /** Builds the settings form from the config file in the tab's file system; saving goes through `persist`. */
 /** For the website's server list: Pumpkin speaks MC_VERSION (pumpkin-world CURRENT_MC_VERSION),
@@ -226,7 +239,7 @@ function setupIcon(root, persist, hub) {
     const f = root.entries.get(ICON);
     const own = f && tomlGet(configText(root), "", "favicon_path") === ICON;
     URL.revokeObjectURL(preview.src);
-    preview.src = own ? URL.createObjectURL(new Blob([f.data.subarray(0, f.size)], { type: "image/png" })) : "img/netmc-icon.png";
+    preview.src = own ? URL.createObjectURL(new Blob([f.data.subarray(0, f.size)], { type: "image/png" })) : COBWEB ? DEFAULT_ICON_URL : "img/netmc-icon.png";
     $("icon-reset").hidden = !own;
   };
   const applied = async () => { show(); await persist(); $("restart-banner").hidden = false; };
@@ -253,7 +266,8 @@ function setupIcon(root, persist, hub) {
   $("icon-reset").onclick = async () => {
     root.entries.delete(ICON);
     hub.treeChanged = true; // lets the next save remove the file from the browser's storage
-    writeConfig(root, tomlDelete(configText(root), "", "favicon_path"));
+    const text = tomlDelete(configText(root), "", "favicon_path");
+    writeConfig(root, COBWEB ? cobwebIcon(root, text) : text);
     await applied();
   };
   show();
