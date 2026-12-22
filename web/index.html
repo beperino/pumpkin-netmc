@@ -6,6 +6,7 @@
 <title>NetMC Browser Server</title>
 <link rel="icon" href="img/netmc-icon.png">
 <link rel="stylesheet" href="style.css">
+<script>if (/(^|\.)cobwebmc\.net$/.test(location.hostname)) document.documentElement.classList.add("cobweb");</script>
 </head>
 <body>
 <aside class="sidebar">
@@ -26,6 +27,9 @@
     <button id="stop" disabled>Stop</button>
   </header>
 
+  <div class="banner" id="moved-banner" hidden>
+    <span>Browser servers are now <a href="https://cobwebmc.net">Cobweb</a>. This server keeps working here; new servers are made on cobwebmc.net.</span>
+  </div>
   <div class="banner" id="paused-banner" role="alert" hidden>
     <span id="paused-text"></span>
     <button class="small ghost" id="paused-close">OK</button>

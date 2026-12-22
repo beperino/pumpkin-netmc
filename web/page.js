@@ -8,6 +8,9 @@ import { openStore, load, flush } from "./opfs.js";
 import { startAgent, identity, browserNames, fetchToken, checkNetwork } from "./netmc-agent.js";
 import { SETTINGS, tomlGet, tomlSet, tomlDelete, toSection, toAmpersand } from "./settings.js";
 import { setupFiles } from "./files.js";
+import { COBWEB, BRAND, MOTD, applyBrand } from "./brand.js";
+
+applyBrand();
 
 const SAVE_EVERY_MS = 30_000;
 const $ = (id) => document.getElementById(id);
@@ -16,6 +19,7 @@ const wasmUrl = params.get("wasm") ?? "pumpkin-web.wasm";
 const wsBase = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}`;
 // ?bridge: local development through bridge.mjs instead of a NetMC proxy.
 const bridge = params.has("bridge");
+document.getElementById("moved-banner").hidden = COBWEB || bridge;
 // ?embed: one server inside the page's frame (see runShell); without it, the page is the shell.
 const embedded = params.has("embed");
 if (embedded) document.body.classList.add("embedded");
@@ -143,7 +147,9 @@ function rebrand(root) {
   }
   let text = configText(root), changed = false;
   for (const section of ["networking.java", "networking.bedrock"]) {
-    if (tomlGet(text, section, "motd") === "A blazingly fast Pumpkin server!") text = tomlSet(text, section, "motd", "A NetMC browser server"), changed = true;
+    // On Cobweb the NetMC default becomes Cobweb's too.
+    const motd = tomlGet(text, section, "motd");
+    if (motd === "A blazingly fast Pumpkin server!" || (COBWEB && motd === "A NetMC browser server")) text = tomlSet(text, section, "motd", MOTD), changed = true;
   }
   // Once per browser: the old default view distance 16 becomes the new default 10.
   try {
@@ -510,7 +516,7 @@ function renderServers() {
   }
   $("server-list").replaceChildren(...items);
   document.querySelector(".server-head h1").textContent = label(current);
-  document.title = `${label(current)} · NetMC Browser Server`;
+  document.title = `${label(current)} · ${BRAND}`;
   const menu = $("server-switch");
   menu.replaceChildren(...servers.map((s) => new Option(label(s), s.id, false, s === current)));
   if (servers.length < MAX_SERVERS) menu.add(new Option("+ New server", ""));

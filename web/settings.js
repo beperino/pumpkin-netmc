@@ -4,12 +4,14 @@
 
 // Pumpkin writes the file flat: basic settings at the top with no header ("" here), advanced
 // ones under their own headers without the "advanced." prefix.
+import { MOTD } from "./brand.js";
+
 const JAVA = "networking.java", BASIC = "";
 
 /** Pumpkin's own defaults, shown before the server has written its file. */
 export const SETTINGS = [
   { section: BASIC, key: "seed", label: "World seed", hint: "Used when a new world is made. Blank: a random world.", type: "text", def: "" },
-  { section: JAVA, key: "motd", label: "Server list text", hint: "The text under the name in Minecraft's server list. Colors and styles with &, like &4red or &lbold.", type: "text", def: "A NetMC browser server", colors: true },
+  { section: JAVA, key: "motd", label: "Server list text", hint: "The text under the name in Minecraft's server list. Colors and styles with &, like &4red or &lbold.", type: "text", def: MOTD, colors: true },
   { section: JAVA, key: "max_players", label: "Max players", type: "number", min: 1, max: 1000, def: 1000 },
   { section: JAVA, key: "view_distance", label: "View distance", hint: "In chunks. Lower is lighter on this PC.", type: "number", min: 2, max: 32, def: 10 },
   { section: JAVA, key: "simulation_distance", label: "Simulation distance", hint: "How far from players mobs and crops keep moving.", type: "number", min: 2, max: 32, def: 10 },

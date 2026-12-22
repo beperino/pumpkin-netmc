@@ -61,6 +61,11 @@ select {
 }
 .brand { display: flex; align-items: center; height: 68px; padding: 0 8px; }
 .wordmark { height: 24px; width: auto; display: block; }
+/* Cobweb (cobwebmc.net): pixel wordmark instead of NetMC's; the class is set before first paint. */
+@font-face { font-family: "Pixelify Sans"; src: url(/fonts/PixelifySans.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+.cobweb .brand img { visibility: hidden; }
+.cobweb .brand { gap: 10px; color: var(--text); font: 500 24px/1 "Pixelify Sans", ui-monospace, monospace; text-decoration: none; }
+.cobweb .brand svg { width: 24px; height: 24px; flex: none; }
 .server-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .server-item, .nav-item {
   display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: var(--radius);

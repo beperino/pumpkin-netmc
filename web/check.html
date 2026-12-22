@@ -6,11 +6,13 @@
 <title>Network check · NetMC Browser Server</title>
 <link rel="icon" href="img/netmc-icon.png">
 <link rel="stylesheet" href="style.css">
+<script>if (/(^|\.)cobwebmc\.net$/.test(location.hostname)) document.documentElement.classList.add("cobweb");</script>
 <style>
   body { align-items: center; justify-content: center; padding: 24px; }
   .check { width: 100%; max-width: 440px; height: auto; flex: none; display: grid; align-content: start; gap: 16px; padding: 0; overflow: visible; }
   .check a.back:focus-visible { outline-color: var(--error); }
-  .check .wordmark { height: 28px; width: auto; margin-bottom: 16px; }
+  .check .check-brand { height: auto; padding: 0; margin-bottom: 16px; justify-self: start; }
+  .check .wordmark { height: 28px; width: auto; }
   .check h1 { font-size: 24px; font-weight: 600; letter-spacing: -.01em; }
   .check p { margin: 0; color: var(--text-2); }
   /* The route: your device on the left, players on the right, packets coming in while it checks. */
@@ -58,7 +60,7 @@
 </head>
 <body>
 <main class="check">
-  <a href="/" aria-label="NetMC home"><img class="wordmark" src="img/netmc-wordmark.png" alt="NetMC"></a>
+  <a class="brand check-brand" href="/" aria-label="NetMC home"><img class="wordmark" src="img/netmc-wordmark.png" alt="NetMC"></a>
   <h1 id="title">Checking your network</h1>
   <p id="text">Players join browser servers by connecting straight to your device. This takes a few seconds.</p>
   <div class="route" id="state">
@@ -71,6 +73,9 @@
 </main>
 <script type="module">
 import { checkNetwork } from "./netmc-agent.js";
+import { applyBrand, BRAND } from "./brand.js";
+applyBrand();
+document.title = `Network check · ${BRAND}`;
 const $ = (id) => document.getElementById(id);
 const RESULTS = {
   open: [true, "Your network works", "Players with the NetMC Direct mod can connect to a server running on this device."],
