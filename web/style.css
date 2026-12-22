@@ -195,9 +195,9 @@ main > * { width: 100%; max-width: 920px; margin-left: auto; margin-right: auto;
   .setting { flex-wrap: wrap; }
 }
 
-/* Cobweb (cobwebmc.net): an early-2000s web page, unlike NetMC's dark look. Light, Verdana,
-   glossy title bars, bevelled buttons, tabs with folder corners. The class is set before first
-   paint. The console stays dark like a terminal. */
+/* Cobweb (cobwebmc.net): an early-2000s web page, unlike NetMC's dark look. Light or dark
+   (the "dark" class, shared with the landing page), Verdana, glossy title bars, bevelled buttons,
+   tabs with folder corners. Both classes are set before first paint. The console stays dark. */
 :root.cobweb {
   --sans: Verdana, Tahoma, "DejaVu Sans", Geneva, sans-serif;
   --title: "Trebuchet MS", "Lucida Grande", Tahoma, sans-serif;
@@ -209,60 +209,83 @@ main > * { width: 100%; max-width: 920px; margin-left: auto; margin-right: auto;
   --accent: #1d5aa8; --accent-hover: #2c69b8; --on-accent: #ffffff; --accent-tint: rgba(29, 90, 168, .1);
   --warn: #9a5b00; --error: #c4161c;
   --console: #0c0c0c;
+  --link: #0645ad; --link-hover: #c4161c; --heading: #123c73; --tint: #f4f7fb;
+  --stripe: rgba(255, 255, 255, .3); --ring: #ffffff; --ring-2: #a9bbd1;
+  --btn: linear-gradient(#ffffff, #e3e9f1); --btn-hover: linear-gradient(#fffbe8, #ffe39a); --btn-hover-border: #e0a800; --bevel: #ffffff;
+  --tab: linear-gradient(#ffffff, #dde5ef); --side: linear-gradient(90deg, #f4f7fb, #e8eef6); --sel-ring: #9fbbe0;
+  --note: #fffbe0; --note-border: #e0c36a; --note-hover: #fff4cc;
+  --ok: #2a7a12; --ok-dot: #3fae1f; --field-shadow: #d4dbe5;
   color-scheme: light;
 }
-.cobweb body { font-size: 13px; -webkit-font-smoothing: auto; background: var(--bg) repeating-linear-gradient(45deg, rgba(255, 255, 255, .3) 0 2px, transparent 2px 6px); }
-.cobweb a { color: #0645ad; }
-.cobweb button:focus-visible, .cobweb a:focus-visible, .cobweb select:focus-visible, .cobweb .direct-tip:focus-visible { outline: 2px dotted #c4161c; outline-offset: 2px; }
+:root.cobweb.dark {
+  --bg: #0b111b; --raised: #141d2b; --hover: #22324a; --selected: #1d3150;
+  --line: #26354b; --border: #3f5878; --border-strong: #6f93c4;
+  --text: #e3e9f2; --text-2: #c2ccda; --muted: #8f9cb0; --faint: #6b7a90;
+  --accent: #7fb2ff; --accent-hover: #9cc3ff; --on-accent: #0a1220; --accent-tint: rgba(127, 178, 255, .12);
+  --warn: #f0c060; --error: #ff7a7a;
+  --console: #07090d;
+  --link: #8cbcff; --link-hover: #ffb070; --heading: #a9cbff; --tint: #18233a;
+  --stripe: rgba(255, 255, 255, .025); --ring: #141d2b; --ring-2: #2d3f58;
+  --btn: linear-gradient(#2c3c55, #1d2a3d); --btn-hover: linear-gradient(#3a5274, #2a3d5a); --btn-hover-border: #7fa3d1; --bevel: rgba(255, 255, 255, .1);
+  --tab: linear-gradient(#26364d, #1a2638); --side: linear-gradient(90deg, #111a27, #0e1622); --sel-ring: #3f5f8c;
+  --note: #262010; --note-border: #6b5a20; --note-hover: #332c14;
+  --ok: #7fd46a; --ok-dot: #5cc43a; --field-shadow: #0a0f17;
+  color-scheme: dark;
+}
+.cobweb body { font-size: 13px; -webkit-font-smoothing: auto; background: var(--bg) repeating-linear-gradient(45deg, var(--stripe) 0 2px, transparent 2px 6px); }
+.cobweb a { color: var(--link); }
+.cobweb button:focus-visible, .cobweb a:focus-visible, .cobweb select:focus-visible, .cobweb .direct-tip:focus-visible { outline: 2px dotted var(--link-hover); outline-offset: 2px; }
 
 /* wordmark: the pixel cobweb and the name, white on the glossy banner in the sidebar */
 .cobweb .brand img { visibility: hidden; }
-.cobweb .brand { gap: 10px; color: #123c73; font: bold 22px/1 var(--title); text-decoration: none; }
+.cobweb .brand { gap: 10px; color: var(--heading); font: bold 22px/1 var(--title); text-decoration: none; }
 .cobweb .brand svg { width: 24px; height: 24px; flex: none; }
-.cobweb .sidebar { background: linear-gradient(90deg, #f4f7fb, #e8eef6); border-right: 1px solid var(--border); }
+.cobweb .sidebar { background: var(--side); border-right: 1px solid var(--border); }
 .cobweb .sidebar .brand {
   margin: 0 -12px 12px; padding: 0 20px; color: #fff; text-shadow: 1px 2px 0 rgba(0, 0, 0, .35);
   background: linear-gradient(#5b97e0, #2c69b8 48%, #1d5aa8 52%, #1d4f91); border-bottom: 3px solid #f0b429;
 }
 .cobweb .sidebar .brand svg { filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, .35)); }
-.cobweb .server-item.selected { background: var(--selected); box-shadow: inset 0 0 0 1px #9fbbe0; }
+.cobweb .server-item.selected { background: var(--selected); box-shadow: inset 0 0 0 1px var(--sel-ring); }
 .cobweb a.server-item:hover, .cobweb .nav-item:hover { background: var(--hover); }
-.cobweb .new-server { color: #0645ad; text-decoration: underline; }
+.cobweb .new-server { color: var(--link); text-decoration: underline; }
+.cobweb .theme-switch { margin-top: auto; color: var(--muted); }
 
-/* buttons: bevelled grey, the primary one glossy green */
-.cobweb button { border-color: var(--border); background: linear-gradient(#ffffff, #e3e9f1); color: var(--text); font-weight: normal; font-size: 12px; box-shadow: inset 0 1px 0 #fff, 0 1px 1px rgba(0, 0, 0, .12); }
-.cobweb button:hover { border-color: #e0a800; background: linear-gradient(#fffbe8, #ffe39a); }
+/* buttons: bevelled, the primary one glossy green */
+.cobweb button { border-color: var(--border); background: var(--btn); color: var(--text); font-weight: normal; font-size: 12px; box-shadow: inset 0 1px 0 var(--bevel), 0 1px 1px rgba(0, 0, 0, .12); }
+.cobweb button:hover { border-color: var(--btn-hover-border); background: var(--btn-hover); }
 .cobweb button:active:not(:disabled) { box-shadow: inset 0 2px 3px rgba(0, 0, 0, .2); }
 .cobweb button.primary { border-color: #2c6b12; border-radius: 5px; background: linear-gradient(#9be15d, #5cb82a 50%, #4aa51c 51%, #67c033); color: #fff; font-weight: bold; text-shadow: 0 -1px 0 rgba(0, 0, 0, .35); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 1px 2px rgba(0, 0, 0, .25); }
 .cobweb button.primary:hover { border-color: #2c6b12; background: linear-gradient(#aaea6f, #66c530 50%, #53b121 51%, #74cc3c); }
 .cobweb button.ghost, .cobweb button.link, .cobweb button.nav-item, .cobweb .file-name, .cobweb .files-path .crumb { background: transparent; border-color: transparent; box-shadow: none; }
-.cobweb button.ghost:hover { background: var(--hover); border-color: #e0a800; }
-.cobweb button.link { color: #0645ad; text-decoration-color: currentColor; }
-.cobweb button.link:hover, .cobweb .file-name:hover { background: transparent; border-color: transparent; color: #c4161c; }
-.cobweb .file-name { color: #0645ad; }
-.cobweb select, .cobweb .setting input:not([type="checkbox"]), .cobweb .setting select, .cobweb .rename-form input { border-color: var(--border); border-radius: 0; background: #fff; box-shadow: inset 1px 1px 0 #d4dbe5; }
+.cobweb button.ghost:hover { background: var(--hover); border-color: var(--btn-hover-border); }
+.cobweb button.link { color: var(--link); text-decoration-color: currentColor; }
+.cobweb button.link:hover, .cobweb .file-name:hover { background: transparent; border-color: transparent; color: var(--link-hover); }
+.cobweb .file-name { color: var(--link); }
+.cobweb select, .cobweb .setting input:not([type="checkbox"]), .cobweb .setting select, .cobweb .rename-form input { border-color: var(--border); border-radius: 0; background: var(--raised); box-shadow: inset 1px 1px 0 var(--field-shadow); }
 
-/* the server: a white page with a framed title */
+/* the server: a page panel with a framed title */
 .cobweb main > * { max-width: 900px; }
-.cobweb .hero { margin-top: 8px; padding: 20px 24px 24px; background: #fff; border: 1px solid var(--border); box-shadow: 0 0 0 3px #fff, 0 0 0 4px #a9bbd1; }
-.cobweb .address { font: bold clamp(24px, 3.4vw, 36px)/1.15 var(--title); letter-spacing: 0; color: #123c73; }
+.cobweb .hero { margin-top: 8px; padding: 20px 24px 24px; background: var(--raised); border: 1px solid var(--border); box-shadow: 0 0 0 3px var(--ring), 0 0 0 4px var(--ring-2); }
+.cobweb .address { font: bold clamp(24px, 3.4vw, 36px)/1.15 var(--title); letter-spacing: 0; color: var(--heading); }
 .cobweb .address.none { color: var(--faint); }
-.cobweb .status-pill.running, .cobweb .net-check .good { color: #2a7a12; }
-.cobweb .dot.running { background: #3fae1f; box-shadow: 0 0 0 3px rgba(63, 174, 31, .18); }
-.cobweb .direct-tip { border-color: #e0c36a; background: #fffbe0; color: var(--text-2); }
-.cobweb .direct-tip:hover { border-color: #e0a800; background: #fff4cc; }
-.cobweb .direct-tip-go { color: #0645ad; text-decoration: underline; }
-.cobweb .banner { border: 1px solid #e0c36a; background: #fffbe0; }
+.cobweb .status-pill.running, .cobweb .net-check .good { color: var(--ok); }
+.cobweb .dot.running { background: var(--ok-dot); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok-dot) 20%, transparent); }
+.cobweb .direct-tip { border-color: var(--note-border); background: var(--note); color: var(--text-2); }
+.cobweb .direct-tip:hover { border-color: var(--btn-hover-border); background: var(--note-hover); }
+.cobweb .direct-tip-go { color: var(--link); text-decoration: underline; }
+.cobweb .banner { border: 1px solid var(--note-border); background: var(--note); }
 
 /* tabs with folder corners */
 .cobweb .tabs { gap: 2px; margin-top: 20px; padding: 0 8px; border-bottom: 1px solid var(--border); }
-.cobweb .tabs button { height: 30px; padding: 0 16px; border: 1px solid var(--border); border-bottom: 0; border-radius: 5px 5px 0 0; background: linear-gradient(#ffffff, #dde5ef); color: #123c73; font-weight: bold; box-shadow: none; }
-.cobweb .tabs button:hover { background: linear-gradient(#fffbe8, #ffe39a); color: #123c73; }
-.cobweb .tabs button.active { position: relative; top: 1px; background: #fff; color: #123c73; }
-.cobweb .tab-panel { padding: 16px; background: #fff; border: 1px solid var(--border); border-top: 0; }
+.cobweb .tabs button { height: 30px; padding: 0 16px; border: 1px solid var(--border); border-bottom: 0; border-radius: 5px 5px 0 0; background: var(--tab); color: var(--heading); font-weight: bold; box-shadow: none; }
+.cobweb .tabs button:hover { background: var(--btn-hover); color: var(--heading); }
+.cobweb .tabs button.active { position: relative; top: 1px; background: var(--raised); color: var(--heading); }
+.cobweb .tab-panel { padding: 16px; background: var(--raised); border: 1px solid var(--border); border-top: 0; }
 
 /* the console is a terminal: dark with light text */
 .cobweb .ov-console { border: 2px inset #9aa8b8; border-radius: 0; }
+.cobweb.dark .ov-console { border-color: #2d3f58; }
 .cobweb .console-log { color: #c8c8c8; }
 .cobweb .log-line.log-join { color: #7fd46a; }
 .cobweb .log-line.log-warn { color: #f0c060; }
@@ -275,10 +298,10 @@ main > * { width: 100%; max-width: 920px; margin-left: auto; margin-right: auto;
 .cobweb .console-bar button.ghost:hover { color: var(--text); }
 
 .cobweb .setting { border-bottom-style: dotted; }
-.cobweb .files-table th { background: linear-gradient(#f4f7fb, #e1e8f1); color: #123c73; font-weight: bold; padding-left: 6px; border-bottom-color: var(--border); }
+.cobweb .files-table th { background: var(--tab); color: var(--heading); font-weight: bold; padding-left: 6px; border-bottom-color: var(--border); }
 .cobweb .files-table td:first-child { padding-left: 6px; }
-.cobweb .files-table tr:nth-child(even) td { background: #f4f7fb; }
-.cobweb .editor { border-radius: 0; border: 2px outset #c9d4e2; box-shadow: 4px 4px 0 rgba(0, 0, 0, .25); }
+.cobweb .files-table tr:nth-child(even) td { background: var(--tint); }
+.cobweb .editor { border-radius: 0; border: 2px outset var(--border); box-shadow: 4px 4px 0 rgba(0, 0, 0, .25); }
 .cobweb .editor-head { background: linear-gradient(#5b97e0, #1d4f91); color: #fff; font-weight: bold; }
 
 @media (max-width: 760px) {

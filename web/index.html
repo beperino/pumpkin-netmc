@@ -6,7 +6,7 @@
 <title>NetMC Browser Server</title>
 <link rel="icon" href="img/netmc-icon.png">
 <link rel="stylesheet" href="style.css">
-<script>if (/(^|\.)cobwebmc\.net$/.test(location.hostname)) document.documentElement.classList.add("cobweb");</script>
+<script>if (/(^|\.)cobwebmc\.net$/.test(location.hostname)) { const c = document.documentElement.classList; c.add("cobweb"); let t; try { t = localStorage.getItem("cobweb-theme"); } catch {} if (t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches) c.add("dark"); }</script>
 </head>
 <body>
 <aside class="sidebar">

@@ -14,4 +14,24 @@ export function applyBrand() {
     a.innerHTML = `${MARK}<span>Cobweb</span>`;
   }
   document.querySelector('link[rel="icon"]')?.setAttribute("href", "/favicon.svg");
+  const side = document.querySelector(".sidebar");
+  if (side) side.append(themeSwitch());
+}
+
+/** Dark mode switch for the sidebar. The choice (key "cobweb-theme") is shared with the
+ *  landing page; the server frames get the class too, since each reads it only on load. */
+function themeSwitch() {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "nav-item theme-switch";
+  const root = document.documentElement;
+  const label = () => { b.textContent = root.classList.contains("dark") ? "Light mode" : "Dark mode"; };
+  label();
+  b.addEventListener("click", () => {
+    const dark = root.classList.toggle("dark");
+    for (const f of document.querySelectorAll("iframe")) f.contentDocument?.documentElement.classList.toggle("dark", dark);
+    try { localStorage.setItem("cobweb-theme", dark ? "dark" : "light"); } catch {}
+    label();
+  });
+  return b;
 }

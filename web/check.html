@@ -6,7 +6,7 @@
 <title>Network check · NetMC Browser Server</title>
 <link rel="icon" href="img/netmc-icon.png">
 <link rel="stylesheet" href="style.css">
-<script>if (/(^|\.)cobwebmc\.net$/.test(location.hostname)) document.documentElement.classList.add("cobweb");</script>
+<script>if (/(^|\.)cobwebmc\.net$/.test(location.hostname)) { const c = document.documentElement.classList; c.add("cobweb"); let t; try { t = localStorage.getItem("cobweb-theme"); } catch {} if (t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches) c.add("dark"); }</script>
 <style>
   body { align-items: center; justify-content: center; padding: 24px; }
   .check { width: 100%; max-width: 440px; height: auto; flex: none; display: grid; align-content: start; gap: 16px; padding: 0; overflow: visible; }
@@ -57,19 +57,19 @@
   .route.maybe .mark .q { display: block; }
   .route.maybe .ic { border-color: rgba(228, 176, 98, .5); color: var(--warn); }
   /* Cobweb: a framed 2000s page box with the glossy banner on top */
-  .cobweb .check { max-width: 480px; padding: 0 20px 20px; background: #fff; border: 1px solid var(--border); box-shadow: 0 0 0 4px #fff, 0 0 0 5px #a9bbd1; }
+  .cobweb .check { max-width: 480px; padding: 0 20px 20px; background: var(--raised); border: 1px solid var(--border); box-shadow: 0 0 0 4px var(--ring), 0 0 0 5px var(--ring-2); }
   .cobweb .check .check-brand { justify-self: start; width: calc(100% + 40px); height: 64px; margin: 0 -20px 4px; padding: 0 20px; color: #fff; text-shadow: 1px 2px 0 rgba(0, 0, 0, .35); background: linear-gradient(#5b97e0, #2c69b8 48%, #1d5aa8 52%, #1d4f91); border-bottom: 3px solid #f0b429; }
-  .cobweb .check h1 { font: bold 22px/1.2 var(--title); color: #123c73; letter-spacing: 0; }
-  .cobweb .route { border-color: var(--border); background: #f4f7fb; }
+  .cobweb .check h1 { font: bold 22px/1.2 var(--title); color: var(--heading); letter-spacing: 0; }
+  .cobweb .route { border-color: var(--border); background: var(--tint); }
   .cobweb .route.ok { border-color: #3fae1f; }
   .cobweb .route.ok .wire, .cobweb .route.ok .mark { background: #3fae1f; }
-  .cobweb .route.ok .ic { border-color: #3fae1f; color: #2a7a12; }
-  .cobweb .node .ic { background: #fff; }
+  .cobweb .route.ok .ic { border-color: #3fae1f; color: var(--ok); }
+  .cobweb .node .ic { background: var(--raised); }
   .cobweb .check a.btn { height: 36px; font: bold 14px var(--title); }
   .cobweb .check a.go, .cobweb .check a.go:visited { border: 1px solid #2c6b12; border-radius: 5px; background: linear-gradient(#9be15d, #5cb82a 50%, #4aa51c 51%, #67c033); color: #fff; text-shadow: 0 -1px 0 rgba(0, 0, 0, .35); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 1px 2px rgba(0, 0, 0, .25); }
   .cobweb .check a.go:hover { background: linear-gradient(#aaea6f, #66c530 50%, #53b121 51%, #74cc3c); }
   .cobweb .check a.back { color: #fff; }
-  .cobweb .check a.anyway { color: #0645ad; background: linear-gradient(#fff, #e3e9f1); font-weight: normal; }
+  .cobweb .check a.anyway { color: var(--link); background: var(--btn); font-weight: normal; }
   @media (max-width: 760px) { .cobweb body { padding: 0; align-items: stretch; } .cobweb .check { max-width: none; border: 0; box-shadow: none; } }
 </style>
 </head>
