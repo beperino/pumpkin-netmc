@@ -14,6 +14,7 @@ export function applyBrand() {
     a.innerHTML = `${MARK}<span>Cobweb</span>`;
   }
   document.querySelector('link[rel="icon"]')?.setAttribute("href", "/favicon.svg");
+  document.querySelector("a.direct-tip")?.setAttribute("href", "https://cobwebmc.net/#mod");
   const side = document.querySelector(".sidebar");
   if (side) side.append(themeSwitch());
 }
